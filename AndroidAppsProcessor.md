@@ -1,4 +1,4 @@
-# AndroidAppsProcessor
+# AndroidAppsProcessor 🤖 
 
 `AndroidAppsProcessor` is an abstract class that defines the structure and flow of an Android application processing framework. It includes functionality to fetch Android application's SHA256 from a Redis instance, download the corresponding APK file using the AndroZoo service, process the APK file, and then remove the APK file.
 
