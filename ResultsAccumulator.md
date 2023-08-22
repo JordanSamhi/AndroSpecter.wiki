@@ -1,4 +1,4 @@
-# ResultsAccumulator
+# ResultsAccumulator 🗄️
 
 The `ResultsAccumulator` class is part of the AndroSpecter library and serves as a singleton utility class for accumulating results metrics.
 
