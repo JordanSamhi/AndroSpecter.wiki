@@ -4,7 +4,7 @@ Welcome to the official wiki for **AndroSpecter**, a robust library designed to 
 Whether you're a developer, researcher, or tech enthusiast, this wiki provides comprehensive documentation to help you get started and dive deep into the capabilities of AndroSpecter. 🚀
 With features like APK file downloading, FlowDroid analyses initialization, bytecode instrumentation, library management, Redis interaction, method signature conversion, and various utility functions, AndroSpecter simplifies and accelerates your development and research processes.
 
-Explore the capabilities of classes like `AndroidAppInspector`, `AndroidAppsProcessor`, `FlowdroidUtils`, `SootUtils`, `CommandLineOptions`, `Instrumenter`, `LibrariesManager`, `SystemManager`,, and many more. For detailed information about each class and feature, please refer to the table of contents on the right side of the screen ➡️ 
+Explore the capabilities of classes like `AndroidAppInspector`, `AndroidAppsProcessor`, `FlowdroidUtils`, `SootUtils`, `CommandLineOptions`, `Instrumenter`, `LibrariesManager`, `SystemManager`, and many more. For detailed information about each class and feature, please refer to the table of contents on the right side of the screen ➡️ 
 
 ## Getting Started 🚀
 
