@@ -1,4 +1,4 @@
-# FlowdroidUtils
+# FlowdroidUtils 🧰
 
 The `FlowdroidUtils` class is part of the AndroSpecter library and serves as a utility class for initializing and running Flowdroid analyses on Android apps.
 
