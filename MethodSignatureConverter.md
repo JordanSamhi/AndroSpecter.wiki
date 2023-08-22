@@ -1,4 +1,4 @@
-# MethodSignatureConverter
+# MethodSignatureConverter 🧰 
 
 The `MethodSignatureConverter` class is part of the AndroSpecter library and serves as a utility class for converting Java method signatures to Soot method signatures and extracting various components of method signatures.
 
