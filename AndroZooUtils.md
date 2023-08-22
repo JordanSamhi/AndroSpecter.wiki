@@ -1,4 +1,4 @@
-# AndroZooUtils
+# AndroZooUtils 🧰
 
 The `AndroZooUtils` class is part of the AndroSpecter library and serves as a utility class for downloading APK files from AndroZoo using the provided API key and path. 
 
