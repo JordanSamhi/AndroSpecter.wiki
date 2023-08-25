@@ -1,5 +1,9 @@
 # Welcome to AndroSpecter!
 
+<p align="center">
+<img width="1200px" src="https://github.com/JordanSamhi/AndroSpecter/blob/main/data/androspecter_logo.png">
+</p> 
+
 Welcome to the official wiki for **AndroSpecter**, a robust library designed to facilitate the static analysis of Java programs and Android apps. 
 Whether you're a developer, researcher, or tech enthusiast, this wiki provides comprehensive documentation to help you get started and dive deep into the capabilities of AndroSpecter. 🚀
 With features like APK file downloading, FlowDroid analyses initialization, bytecode instrumentation, library management, Redis interaction, method signature conversion, and various utility functions, AndroSpecter simplifies and accelerates your development and research processes.
