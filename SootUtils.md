@@ -1,110 +1,99 @@
-# SootUtils 🧰
+# SootUtils
 
-`SootUtils` is a utility class designed to provide assistance in working with Soot classes, methods, and call graphs, specifically for Android application analysis. It offers a variety of methods and fields to facilitate tasks such as analyzing class hierarchy, method invocations, and control flow.
+`SootUtils` provides **instance methods** over the current global Soot scene. Create it with `new SootUtils()`; construction does not initialize or own Soot. For managed initialization and graph snapshots, use [Analysis sessions](Analysis-sessions) and [Call graphs and inspection](Call-graphs-and-inspection).
 
-## Table of Contents
+Returned `SootClass`, `SootMethod`, and `SootMethodRef` values are live analysis objects. Fresh collection containers do not detach their contents: use them only while the relevant scene is valid and do not reuse them after `G.reset()` or session closure. Queries read the current scene/graph rather than retaining results across resets.
 
-- [Overview](#overview)
-- [Methods](#methods)
-    - [General](#general)
-    - [Statements](#statements)
-    - [Call Graph](#call-graph)
-    - [Android Components](#android-components)
-    - [Soot Setup](#soot-setup)
-    - [Others](#others)
-- [Usage](#usage)
-- [See Also](#see-also)
+## Use within an initialized session
 
-## Overview
-
-`SootUtils` is a class that centralizes various tasks and analyses related to the Soot framework for Android applications.
-
-## Methods
-
-### General
-
-- `getMethodRef(String className, String methodName)`: Retrieves `SootMethodRef`.
-- `getAllSuperClasses(SootClass sootClass)`: Returns all superclasses.
-- `getAllInterfaces(SootClass sootClass)`: Returns all interfaces.
-- `getClassNames(Collection<SootClass> classes)`: Converts to class names.
-
-### Statements
-
-- `getNumberOfStmt(SootMethod sm)`: Counts statements in `SootMethod`.
-- `getNumberOfStmtInApp()`: Total statements in application.
-- `getNumberOfStmtInAppWithoutLibraries()`: Total statements excluding libraries.
-- `getNumberOfStmt(Collection<SootMethod> methods)`: Statements in `SootMethod`s.
-
-### Call Graph
-
-- `countEdgesInCallGraph(CallGraph cg)`: Counts edges in call graph.
-- `countEdgesWithNonLibraryTargets(CallGraph cg)`: Counts non-library targets.
-- `getCountOfNodes(CallGraph cg)`: Counts nodes in call graph.
-- `isInCallGraph(SootMethod method, CallGraph cg)`: Checks method in call graph.
-- `isCalledInCallGraph(SootMethod method, CallGraph cg)`: Checks method called in call graph.
-
-### Android Components
-
-- `getComponentType(SootClass sc)`: Identifies Android component type.
-
-### Soot Setup
-
-- `setupSoot(String platformPath, String apkPath, boolean wholeAnalysis)`: Configures Soot.
-- `setupSootWithOutput(String platformPath, String apkPath, String outputPath, boolean wholeAnalysis)`: Configures Soot with output.
-
-### Others
-
-Various methods to retrieve or exclude methods and classes according to criteria.
-
-## Usage
-
-Use `SootUtils` to efficiently perform static analysis on Android applications with the Soot framework. It simplifies handling of common tasks.
-
-### Example 1: Retrieving Superclasses of a SootClass
+This complete `SootClassSummary.java` application takes `<apk> <platforms> <class-name> <method-sub-signature>`. The class and method must exist in the loaded model. Quote a sub-signature such as `'void onCreate(android.os.Bundle)'` as one shell argument.
 
 ```java
-SootClass sootClass = Scene.v().getSootClass("com.example.MyClass");
-Set<SootClass> superClasses = SootUtils.getAllSuperClasses(sootClass);
-for (SootClass superClass : superClasses) {
-    System.out.println("Superclass: " + superClass.getName());
+import com.jordansamhi.androspecter.SootUtils;
+import com.jordansamhi.androspecter.analysis.AndroidAnalysis;
+import java.nio.file.Path;
+import soot.Scene;
+
+/**
+ * Command-line example using live Soot utilities within a managed analysis lifetime.
+ * The default constructor performs no analysis; invoke {@link #main(String[])} to run it.
+ */
+public final class SootClassSummary {
+    /**
+     * Prints hierarchy, component, statement-count, and graph information for a loaded method.
+     * The requested class and declared method must exist in the processed model.
+     *
+     * @param args APK path, SDK platforms directory, class name, and full method sub-signature
+     * @throws IllegalArgumentException if the argument count or input paths are invalid
+     * @throws RuntimeException if initialization, class/method lookup, or body loading fails
+     */
+    public static void main(String[] args) {
+        if (args.length != 4) {
+            throw new IllegalArgumentException(
+                    "Usage: SootClassSummary <apk> <platforms> <class-name> <method-sub-signature>");
+        }
+        try (var analysis = AndroidAnalysis.open(Path.of(args[0]), Path.of(args[1]))) {
+            analysis.context().checkValid();
+            var utils = new SootUtils();
+            var clazz = Scene.v().getSootClass(args[2]);
+            var method = clazz.getMethod(args[3]);
+            System.out.println("Superclasses: "
+                    + utils.getClassNames(utils.getAllSuperClasses(clazz)));
+            System.out.println("Component kind: " + utils.getComponentType(clazz));
+            System.out.println("Processed Jimple units: " + utils.getNumberOfStmt(method));
+            System.out.println("In graph: " + utils.isInCallGraph(method, Scene.v().getCallGraph()));
+        }
+    }
 }
 ```
 
-### Example 2: Counting Statements in a Method
+## Class and method utilities
 
-```java
-SootMethod method = Scene.v().getSootClass("com.example.MyClass").getMethodByName("myMethod");
-int numberOfStatements = SootUtils.getNumberOfStmt(method);
-System.out.println("Number of statements: " + numberOfStatements);
-```
+| Method | Scope and behavior |
+|---|---|
+| `getMethodRef(className, methodSubSignature)` | Looks up a declared method using its full sub-signature, including return and parameter types; logs resolution failure and returns null |
+| `getAllSuperClasses(clazz)` | Returns the immediate superclass and its ancestors |
+| `getAllInterfaces(clazz)` | Returns directly implemented interfaces and their superinterfaces; does not traverse the class's superclass chain |
+| `getClassNames(classes)` | Copies class names into a set of strings |
+| `getClasses()` / `getAllClasses()` | Current scene classes except the exact dummy-main class; includes framework and library classes |
+| `getAllMethods()` | All methods of those scene classes |
+| `getMethodsFromPackage(prefix)` | Concrete methods of concrete classes whose **class name starts with** the supplied string; this is not a package-boundary match |
+| `getNonLibraryClasses()` / `getAllMethodsExceptLibraries()` | Excludes dummy main and classes classified by the current `LibrariesManager` policy |
+| `getComponentType(clazz)` | Infers Activity, Service, BroadcastReceiver, or ContentProvider from the superclass chain; otherwise `NON_COMPONENT` |
+| `isDummyMainClass(clazz)` | Tests the exact dummy-main class name used by the library |
 
-### Example 3: Setting up Soot
+Component classification is a hierarchy check, not a check of manifest registration. Library classification is separate from Soot's application-class flag. For an explicit package-boundary or library predicate, use `Inspection` and `LibraryFilter`.
 
-```java
-String platformPath = "/path/to/android/platforms";
-String apkPath = "/path/to/app.apk";
-boolean wholeAnalysis = true;
-SootUtils.setupSoot(platformPath, apkPath, wholeAnalysis);
-```
+## What statement counts measure
 
-### Example 4: Analyzing Call Graph for Specific Method
+`getNumberOfStmt(method)` retrieves the active body of a concrete method and counts its Jimple units; nonconcrete methods contribute zero. `getNumberOfStmt(methods)` sums that measure for the supplied collection. Body loading can fail and can be expensive.
 
-```java
-SootMethod method = Scene.v().getSootClass("com.example.MyClass").getMethodByName("targetMethod");
-CallGraph cg = Scene.v().getCallGraph();
-boolean isInCallGraph = SootUtils.isInCallGraph(method, cg);
-System.out.println("Is method in call graph? " + isInCallGraph);
-```
+Despite their historical names:
 
-### Example 5: Identifying Android Component Type
+- `getNumberOfStmtInApp()` sums over the **current scene**, excluding dummy main. It can include loaded framework/library code.
+- `getNumberOfStmtInAppWithoutLibraries()` excludes the legacy known-library policy as well as dummy main. It does not mean “only classes marked application by Soot.”
 
-```java
-SootClass sootClass = Scene.v().getSootClass("com.example.MyActivity");
-String componentType = SootUtils.getComponentType(sootClass);
-System.out.println("Component Type: " + componentType);
-```
+These are processed-model counts, potentially including generated helpers, identity statements, and returns. They are not original DEX instruction counts. Select an explicit class/method scope before counting when comparing APKs.
 
-These examples showcase the diverse functionalities provided by the `SootUtils` class. It offers a simplified interface to work with Soot classes, methods, statements, and call graphs in the context of Android application analysis.
+## Live call-graph utilities
 
+| Method | Behavior |
+|---|---|
+| `countEdgesInCallGraph(graph)` | Total graph edge count |
+| `countEdgesWithNonLibraryTargets(graph)` | Edges whose target belongs to a current scene class outside dummy main and the known-library policy |
+| `getMethodsInCallGraph(graph)` | Source/target methods incident to edges, excluding dummy-main methods |
+| `getCountOfNodes(graph)` | Size of the preceding incident-method set |
+| `getMethodsInCallGraphExceptLibraries(graph)` | Further restricts incident methods to current non-library classes |
+| `isInCallGraph(method, graph)` | Tests incident membership, excluding dummy main |
+| `isCalledInCallGraph(method, graph)` | Tests whether a current edge targets the method, excluding dummy main |
+| `getCallGraphAdjacencyList(graph)` | New mutable map of source methods to target lists; one target entry per edge, including repeated targets; contents remain live Soot methods |
 
-The `SootUtils` class is essential for developers working with Soot to analyze Android applications. It offers a structured way to perform various analyses and simplifies many common tasks.
+For repeated queries, prefer the indexed immutable `CallGraphSnapshot`. Its node set intentionally includes generated dummy-main nodes, so its count can differ from `getCountOfNodes`. Neither representation includes declared methods with no graph edge.
+
+## Low-level setup
+
+`setupSoot(platformsPath, apkPath, wholeAnalysis)` resets Soot, selects APK input, configures whole-program mode, allows phantom references, and loads necessary classes with output disabled. `setupSootWithOutput(platformsPath, apkPath, outputPath, wholeAnalysis)` additionally configures DEX output and overwrite behavior.
+
+These methods configure and load Soot; they do not construct FlowDroid's Android lifecycle entry points, run the complete analysis packs, write/sign an APK, or produce a completed Android call graph by themselves. Use [FlowdroidUtils](FlowdroidUtils) or the managed session for Android-aware construction. Never call these reset-performing initializers inside an active managed session.
+
+Source: [SootUtils.java](https://github.com/JordanSamhi/AndroSpecter/blob/main/src/main/java/com/jordansamhi/androspecter/SootUtils.java).

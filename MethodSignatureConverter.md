@@ -1,49 +1,39 @@
-# MethodSignatureConverter 🧰 
+# MethodSignatureConverter
 
-The `MethodSignatureConverter` class is part of the AndroSpecter library and serves as a utility class for converting Java method signatures to Soot method signatures and extracting various components of method signatures.
+`com.jordansamhi.androspecter.MethodSignatureConverter` extracts components from
+canonical Jimple method signatures. New code can construct an independent,
+stateless converter; `v()` remains available for older integrations.
 
-## Class Definition
-
-### Constructors
-
-The class offers one constructor:
-1. **`public MethodSignatureConverter()`**: Constructs a new `MethodSignatureConverter` object.
-
-### Singleton Accessor
-
-- **`public static MethodSignatureConverter v()`**: Returns the singleton instance of `MethodSignatureConverter`.
-
-### Methods
-
-- **`public String getClassNameFromJimpleSignature(String sig)`**: Extracts and returns the class name from the given Jimple signature.
-- **`public String getMethodNameFromJimpleSignature(String sig)`**: Extracts and returns the method name from the given Jimple signature.
-- **`public String getReturnNameFromJimpleSignature(String sig)`**: Extracts and returns the return type from the given Jimple signature.
-- **`public List<String> getParametersNamesFromJimpleSignature(String sig)`**: Extracts and returns the list of parameter types from the given Jimple signature. An empty list is returned if no parameters exist.
-- **`public String javaSigToSootSig(String sig)`**: Converts a Java signature to a Soot signature.
-- **`public String sigToSubSig(String sig)`**: Extracts the sub-signature from a given signature string.
-
-## Usage
-
-Here is an example of how to use the `MethodSignatureConverter` class:
+Place the import at the top of your source file and run the remaining statements
+inside a method:
 
 ```java
-MethodSignatureConverter converter = MethodSignatureConverter.v();
+import com.jordansamhi.androspecter.MethodSignatureConverter;
 
-// Jimple signature example
-String jimpleSignature = "<com.example.MyClass: void myMethod(java.lang.String,int,boolean)>(\"String\",1,true)";
-
-// Extracting class name
-String className = converter.getClassNameFromJimpleSignature(jimpleSignature); // Result: "com.example.MyClass"
-
-// Extracting method name
-String methodName = converter.getMethodNameFromJimpleSignature(jimpleSignature); // Result: "myMethod"
-
-// Extracting return type
-String returnType = converter.getReturnNameFromJimpleSignature(jimpleSignature); // Result: "void"
-
-// Extracting parameters
-List<String> parameters = converter.getParametersNamesFromJimpleSignature(jimpleSignature); // Result: ["java.lang.String", "int", "boolean"]
-
-// Extracting sub-signature
-String subSignature = converter.sigToSubSig(jimpleSignature); // Result: "void myMethod(java.lang.String,int,boolean)"
+var converter = new MethodSignatureConverter();
+String signature = "<com.example.Source: java.lang.String read(int)>";
+System.out.println(converter.getClassNameFromJimpleSignature(signature));
+System.out.println(converter.getMethodNameFromJimpleSignature(signature));
+System.out.println(converter.getReturnNameFromJimpleSignature(signature));
+System.out.println(converter.getParametersNamesFromJimpleSignature(signature));
+System.out.println(converter.sigToSubSig(signature));
 ```
+
+Expected output:
+
+```text
+com.example.Source
+read
+java.lang.String
+[int]
+java.lang.String read(int)
+```
+
+Supply a signature, not an invocation with concrete argument values appended.
+These helpers use simple splitting and substring operations: malformed input can
+throw, and noncanonical whitespace is not normalized. They are not a general JVM
+descriptor parser. `javaSigToSootSig` only removes the input's outer characters
+and replaces slashes with dots; it does not decode arbitrary JVM descriptors.
+
+Use exact full Jimple signatures in [source/sink definitions](Taint-analysis) and
+[graph queries](Call-graphs-and-inspection).

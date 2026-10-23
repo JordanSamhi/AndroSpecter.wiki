@@ -1,81 +1,69 @@
-# ResultsAccumulator 🗄️
+# ResultsAccumulator
 
-The `ResultsAccumulator` class is part of the AndroSpecter library and serves as a singleton utility class for accumulating results metrics.
+`ResultsAccumulator` stores caller-defined integer metrics. Create an independent instance with `new ResultsAccumulator()`, or use the instance returned by `analysis.metrics()` in a managed [analysis session](Analysis-sessions). Obtaining an accumulator does not calculate metrics automatically.
 
-## Class Definition
+The deprecated `ResultsAccumulator.v()` remains a process-wide shared accumulator for compatibility. If using it across APKs, call `reset()` between them. Independent instances avoid that shared state.
 
-### Constructors
+## Complete example
 
-The class offers a private constructor to enforce singleton usage:
-- **`private ResultsAccumulator()`**: Constructs a new `ResultsAccumulator` object with an empty application name and an empty metrics map.
-
-### Singleton Access Method
-
-- **`public static ResultsAccumulator v()`**: Returns the singleton instance of `ResultsAccumulator`. If the instance is `null`, a new instance is created.
-
-### Getters and Setters
-
-- **`public String getAppName()`**: Returns the current application name.
-- **`public void setAppName(String appName)`**: Sets a new application name.
-
-### Metric Management Methods
-
-- **`public void incrementMetric(String metric)`**: Increments a specific metric by 1. If the metric does not exist, it is created and set to 1.
-- **`public int getMetric(String metric)`**: Returns the count of a specific metric, or 0 if the metric does not exist.
-- **`public void setMetric(String metric, int value)`**: Sets a specific metric to a certain value.
-
-### Result Printing Methods
-
-- **`public void printVectorResults()`**: Prints all the metrics in vector form.
-- **`public String getVectorResults()`**: Returns a string representation of the metrics in a vector form.
-- **`public void printResults()`**: Prints all the metrics in a readable format.
-
-## Usage
-
-The `ResultsAccumulator` class is primarily utilized in experiments for analyzing various aspects of an Android app, such as the number of methods in the call graph, the number of edges, and other specific metrics. The results can be formatted in two ways: a vector for machine processing and a human-readable format.
-
-### Vector Example
-
-The vector format is particularly useful when you need to gather statistics across several apps, and then load this data into a dataframe for more in-depth analysis.
-
-Here's an example of how to use the `ResultsAccumulator` class to accumulate metrics and then obtain them in vector form:
+`MetricsExample.java` needs the AndroSpecter dependency but no initialized Soot scene:
 
 ```java
-ResultsAccumulator results = ResultsAccumulator.v();
-results.setAppName("MyApp");
-[...]
-for [...] {
-    results.incrementMetric("MethodsInCallGraph", 1);
-    results.incrementMetric("Edges", 1);
-}
+import com.jordansamhi.androspecter.ResultsAccumulator;
 
-String vectorResults = results.getVectorResults(); // Returns "MyApp,XX,YY"
+/**
+ * Command-line example of independent metrics, deterministic CSV values, and immutable snapshots.
+ * The default constructor collects no metrics; invoke {@link #main(String[])} to run it.
+ */
+public final class MetricsExample {
+    /**
+     * Prints sample counts and demonstrates that resetting an accumulator leaves its snapshot unchanged.
+     * This example needs no initialized Soot scene and does not open an APK.
+     *
+     * @param args command-line arguments, which are not used
+     */
+    public static void main(String[] args) {
+        var results = new ResultsAccumulator();
+        results.setAppName("example.apk");
+        results.setMetric("edges", 0);
+        results.setMetric("methods", 0);
+        results.incrementMetric("methods");
+        results.incrementMetric("edges");
+        results.incrementMetric("edges");
+
+        var snapshot = results.snapshot();
+        System.out.println(snapshot.metrics()); // {edges=2, methods=1}
+        System.out.println(results.getVectorResults()); // example.apk,2,1
+        results.reset();
+        System.out.println(snapshot.metrics()); // Still {edges=2, methods=1}
+    }
+}
 ```
 
-This string can then be used as a row in a CSV file or other data storage, making it easy to load into a dataframe for statistical analysis.
+`incrementMetric(String)` increments by **one**; there is no two-argument increment overload. Use `setMetric(name, value)` to assign a computed count. Missing metric names read as zero. Names and the application label must be non-null; the initial application label is empty.
 
-### Human-Readable Example
+## API and output
 
-The human-readable format provided by the `printResults` method is intended for analysts to quickly understand the accumulated metrics, not for processing with a machine.
+| Method | Behavior |
+|---|---|
+| `setAppName(name)` / `getAppName()` | Set/read the application label |
+| `incrementMetric(name)` | Increment an existing count or create it with value one |
+| `setMetric(name, value)` | Assign an integer count |
+| `getMetric(name)` | Read a count; return zero if absent |
+| `reset()` | Clear metrics and reset the application label to an empty string |
+| `snapshot()` | Copy the label and metrics into an immutable detached `Snapshot` |
+| `getVectorResults()` | Return the CSV-escaped application label followed by counts in alphabetical metric-name order |
+| `printVectorResults()` | Log that vector at SLF4J INFO |
+| `printResults()` | Log the application label and sorted metrics at SLF4J INFO |
 
-Here's an example of how to use this method:
+A vector has **no header**. Use the same metric names for every row, initializing absent categories to zero, or generate a schema/header explicitly from your chosen metric set. Alphabetical ordering is deterministic for a fixed set of names, but rows with different metric sets have different columns. Application labels containing commas, quotes, or line breaks are CSV-escaped.
 
-```java
-ResultsAccumulator results = ResultsAccumulator.v();
-results.setAppName("MyApp");
-[...]
-for [...] {
-    results.incrementMetric("MethodsInCallGraph", 1);
-    results.incrementMetric("Edges", 1);
-}
+The print methods use the application's SLF4J provider and configuration; they do not guarantee output on `System.out`. Use the returned string when writing a file yourself. See [Cancellation and logging](Cancellation-and-logging) for logging setup.
 
-results.printResults();
+## Isolation and lifetime
 
-// Outputs:
-// Results:
-// - App name: MyApp
-// - Number of MethodsInCallGraph: XX
-// - Number of Edges: YY
-```
+Accumulator methods are synchronized, so individual increments and snapshots are safe against concurrent calls. Multiple method calls do not form a transaction: a caller-managed read/modify/write sequence is not atomic. Metrics use Java `int` values; choose another representation in your own application if counts require a larger range.
 
-This printout is beneficial for immediate review and interpretation by researchers or developers but is not designed for further processing by machine-learning or statistical tools.
+`Snapshot.appName()` and `Snapshot.metrics()` are detached. The metrics map is an unmodifiable copy sorted by name, so later increments, resets, session closure, or Soot resets cannot change it. A snapshot contains no Soot objects and can be serialized by the application's chosen library. The snapshot does not include an analysis UUID; store `analysis.id()` beside it when that association is needed.
+
+Source: [ResultsAccumulator.java](https://github.com/JordanSamhi/AndroSpecter/blob/main/src/main/java/com/jordansamhi/androspecter/ResultsAccumulator.java).

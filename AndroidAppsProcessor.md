@@ -1,107 +1,99 @@
-# AndroidAppsProcessor 🤖 
+# AndroidAppsProcessor
 
-`AndroidAppsProcessor` is an abstract class that defines the structure and flow of an Android application processing framework. It includes functionality to fetch Android application's SHA256 from a Redis instance, download the corresponding APK file using the AndroZoo service, process the APK file, and then remove the APK file.
+`com.jordansamhi.androspecter.AndroidAppsProcessor` is an optional Redis/AndroZoo
+batch worker. It consumes APK hashes, downloads APKs, calls a subclass's analysis,
+and records success or failure. It is not needed for a single local APK.
 
-🌟 Super useful for experiments on Android apps! 🌟 
+## Queue and lifecycle
 
-## Table of Contents
+For a `redisRoot` of `my-analysis`, the worker uses these Redis **sets**:
 
-- [Overview](#overview)
-- [Abstract Methods](#abstract-methods)
-- [Main Processing Method](#main-processing-method)
-- [Constructor](#constructor)
-- [Examples](#examples)
+| Key | Role |
+| --- | --- |
+| `my-analysis:pop` | Pending SHA-256 hashes, consumed with `spop` |
+| `my-analysis:success` | Successfully processed hashes |
+| `my-analysis:errors` | Failed or interrupted hashes |
 
-## Overview
+The worker skips hashes already in the success set and waits 30 seconds when the
+pending set is empty. Stop polling by interrupting the thread running `run()`.
+Errors are recorded and logged; there is no automatic requeue/retry policy.
 
-`AndroidAppsProcessor` serves as the base for creating Android application analysis, testing, or data extraction frameworks.
+The constructor's timeout is in **minutes** and applies to `processApp`, which
+runs on a dedicated analysis thread. `processResults` runs afterward on the
+polling thread, outside that timeout. A hash is marked successful only after both
+hooks return successfully. The caller retains ownership of `RedisManager`.
 
-## Abstract Methods
+On timeout, the analysis thread is interrupted. If it does not terminate within
+five seconds, the worker stops polling to avoid overlapping analyses. This is
+cooperative cancellation, not a hard process limit. APK cleanup is deferred until
+an uncooperative analysis finishes.
 
-### `processApp(String appName)`
-Processes the Android application with the given name (APK file path). Implementation required.
+## Implement a worker
 
-### `processResults()`
-Processes the results of the `processApp` method. Implementation required.
-
-Certainly! I've revised the relevant section to provide a more detailed explanation of the infinite loop that fetches a SHA256 from a Redis server and utilizes the SHA to download an app with `AndroZooUtils`.
-
----
-
-## Main Processing Method
-
-### `run()`
-Begins the process of continuously fetching, processing, and deleting Android apps. It operates as follows:
-
-1. **Infinite Loop:** The method runs in an infinite loop, suitable for continuous operation as a background service.
-
-2. **Fetching SHA256 from Redis:** Within the loop, the method attempts to retrieve the SHA256 of an Android app from a Redis manager using the specified `redisRoot` key. If no SHA256 is found, the method waits for 30 seconds before trying again.
-
-3. **Downloading APK:** Once a SHA256 is received, the method uses the `AndroZooUtils` instance to download the corresponding APK file for the Android app. 
-
-4. **Processing and Deletion:** The downloaded APK is then processed by invoking the `processApp` method (which must be implemented in a subclass), and the APK file is deleted afterward.
-
-5. **Handling Timeouts and Errors:** Each app's processing is performed in its own thread with a specified timeout. If processing takes longer, it is canceled, and any exceptions are logged.
-
-Example:
+This complete subclass stores a detached graph before returning from the analysis
+thread. It does not pass live Soot objects to `processResults` on another thread:
 
 ```java
-public void run() {
-    String redisSpop = String.format("%s:pop", this.redisRoot);
-    String redisSuccess = String.format("%s:success", this.redisRoot);
+import com.jordansamhi.androspecter.AndroidAppsProcessor;
+import com.jordansamhi.androspecter.AndroZooUtils;
+import com.jordansamhi.androspecter.analysis.AndroidAnalysis;
+import com.jordansamhi.androspecter.graph.CallGraphSnapshot;
+import com.jordansamhi.androspecter.network.RedisManager;
+import java.nio.file.Path;
 
-    try {
-        while (true) {
-            String sha = rm.spop(redisSpop);
-            if (sha == null) {
-                // No SHA received, wait and continue
-                Thread.sleep(30000);
-                continue;
-            }
-            String apkPath = this.au.getApk(sha);
-            // Process the app and handle the result
-            // ...
-        }
-    } catch (Exception e) {
-        // Handle exceptions
+public final class GraphWorker extends AndroidAppsProcessor {
+    private final Path platforms;
+    private CallGraphSnapshot graph;
+
+    /**
+     * Creates a worker with a five-minute analysis limit per APK.
+     * @param redis caller-owned Redis connection
+     * @param downloader downloader using a dedicated worker directory
+     * @param platforms Android SDK platforms directory
+     */
+    public GraphWorker(RedisManager redis, AndroZooUtils downloader, Path platforms) {
+        super(redis, downloader, "my-analysis", 5);
+        this.platforms = platforms;
     }
-}
-```
 
-This mechanism ensures that the `AndroidAppsProcessor` class can efficiently and continually process new Android apps as they become available through the Redis database and AndroZoo service.
-
----
-
-I hope this updated section clarifies the infinite loop process within the `AndroidAppsProcessor` class. Let me know if further details are needed!
-
-## Constructor
-
-```java
-public AndroidAppsProcessor(RedisManager rm, AndroZooUtils au, String redisRoot, int timeout)
-```
-Constructs a new `AndroidAppsProcessor` instance with the specified parameters.
-
-## Examples
-
-### Example 1: Custom Implementation
-
-```java
-public class MyProcessor extends AndroidAppsProcessor {
+    /** Analyzes the downloaded APK on the worker's analysis thread. */
     @Override
-    protected void processApp(String appName) {
-        // Custom code here for app processing
+    protected void processApp(String apkPath) {
+        try (AndroidAnalysis analysis = AndroidAnalysis.open(Path.of(apkPath), platforms)) {
+            graph = analysis.callGraph();
+        }
     }
 
+    /** Consumes detached results on the polling thread after analysis succeeds. */
     @Override
     protected void processResults() {
-        // Custom code here for result processing
+        System.out.println("Graph edges: " + graph.edges().size());
     }
 }
-
-RedisManager rm = new RedisManager();
-AndroZooUtils au = new AndroZooUtils();
-MyProcessor processor = new MyProcessor(rm, au, "redisRootKey", 10);
-processor.run();
 ```
 
-These examples showcase how to extend the `AndroidAppsProcessor` to create customized Android application processing behavior.
+Place the imports below at the top of your executable's source file, then run the
+remaining statements inside its main method after creating the download directory.
+The snippet assumes the subclass above is available:
+
+```java
+import com.jordansamhi.androspecter.AndroZooUtils;
+import com.jordansamhi.androspecter.network.RedisManager;
+import java.nio.file.Path;
+import java.util.Objects;
+
+String key = Objects.requireNonNull(System.getenv("ANDROZOO_API_KEY"));
+AndroZooUtils downloader = new AndroZooUtils(key, "/absolute/path/to/worker-downloads");
+try (RedisManager redis = new RedisManager("localhost", "6379",
+        System.getenv("REDIS_PASSWORD"))) {
+    new GraphWorker(redis, downloader, Path.of("/absolute/path/to/sdk/platforms")).run();
+}
+```
+
+Use a dedicated download directory. The processor deletes the APK path returned
+by the downloader, including a previously cached APK at that path. Do not use a
+folder containing files you intend to retain as the worker's cache.
+
+A process should run only one Soot analysis at a time. Scale independent workers
+across processes. For custom orchestration, use [Analysis sessions](Analysis-sessions)
+and [Cancellation and logging](Cancellation-and-logging) directly.

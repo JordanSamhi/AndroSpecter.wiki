@@ -1,69 +1,42 @@
-# Writer ✍️
+# Writer
 
-`Writer` is a class provided in the package `com.jordansamhi.androspecter.printers`. It offers methods for printing various types of messages to the console, each with different prefix indicators.
+`com.jordansamhi.androspecter.printers.Writer` is a compatibility facade over SLF4J. In the current unpublished `1.2.0-SNAPSHOT` API, it no longer prints directly to the console or adds symbol prefixes. The calling application supplies a logging provider and configures levels and destinations.
 
-## Table of Contents
+## API
 
-- [Overview](#overview)
-- [Instance Retrieval](#instance-retrieval)
-- [Error Printing](#error-printing)
-- [Success Printing](#success-printing)
-- [Warning Printing](#warning-printing)
-- [Information Printing](#information-printing)
+| Method | SLF4J level |
+| --- | --- |
+| `perror(message)` | ERROR |
+| `pwarning(message)` | WARN |
+| `pinfo(message)` | INFO |
+| `psuccess(message)` | INFO |
 
-## Overview
+Messages are passed unchanged. `perror` does not throw or exit the JVM; it only emits a log event subject to the provider's configuration.
 
-`Writer` can print messages with different types of prefixes, making it easier to distinguish between error, success, warning, and informational messages.
+`Writer.v()` returns the shared facade using the logger named after `Writer`. `new Writer()` uses that same logger name. `new Writer(logger)` accepts an application-selected SLF4J logger and rejects null.
 
-## Instance Retrieval
+## Use an application logger
 
-### `v()`
-Returns the single instance of the `Writer` class. If no instance exists, it's created.
-
-## Error Printing
-
-### `perror(String s)`
-Prints an error message to the console, with a prefix 'x' indicating an error.
-
-## Success Printing
-
-### `psuccess(String s)`
-Prints a success message to the console, with a prefix '✓' indicating success.
-
-## Warning Printing
-
-### `pwarning(String s)`
-Prints a warning message to the console, with a prefix '!' indicating a warning.
-
-## Information Printing
-
-### `pinfo(String s)`
-Prints an informational message to the console, with a prefix '*' indicating information.
-
-## Examples
-
-### Example 1: Printing an Error Message
+This complete utility class lets the calling application decide when an operation is complete:
 
 ```java
-Writer.v().perror("An error occurred.");
+import com.jordansamhi.androspecter.printers.Writer;
+import org.slf4j.LoggerFactory;
+
+public final class LoggingExample {
+    private static final Writer LOG =
+        new Writer(LoggerFactory.getLogger(LoggingExample.class));
+
+    /**
+     * Reports a caller-provided count through the configured SLF4J provider.
+     * @param findings number of findings returned by the caller's analysis
+     */
+    public static void report(int findings) {
+        LOG.pinfo("Analysis returned " + findings + " findings");
+    }
+}
 ```
 
-### Example 2: Printing a Success Message
+For new application code, using `org.slf4j.Logger` directly also supports parameterized messages and exception arguments. `Writer` provides only the four single-string methods above.
 
-```java
-Writer.v().psuccess("Operation completed successfully.");
-```
-
-### Example 3: Printing a Warning Message
-
-```java
-Writer.v().pwarning("Low disk space.");
-```
-
-### Example 4: Printing an Informational Message
-
-```java
-Writer.v().pinfo("File saved.");
-```
-
-These examples demonstrate how to use the `Writer` class to print various types of messages to the console with distinct prefix indicators.
+AndroSpecter supplies `slf4j-api` 2.0.17, not a runtime provider. Add one provider such as `org.slf4j:slf4j-simple:2.0.17` with runtime scope in the calling application. See [Cancellation and logging](Cancellation-and-logging) for the dependency declaration and the distinction between analysis logs and injected Android logging probes.

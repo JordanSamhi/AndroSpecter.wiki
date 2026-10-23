@@ -1,97 +1,38 @@
-# RedisManager 🗄️
+# RedisManager
 
-`RedisManager` is a utility class for managing connections to a Redis server and performing various operations on lists, sets, keys, and values in that server.
+`com.jordansamhi.androspecter.network.RedisManager` wraps a Jedis connection for
+optional queue and result-storage workflows. It is not needed for local APK
+analysis. The caller owns the connection and should close it with try-with-resources.
 
-## Table of Contents
-
-- [Overview](#overview)
-- [Constructor](#constructor)
-- [List Operations](#list-operations)
-- [Set Operations](#set-operations)
-- [Key-Value Operations](#key-value-operations)
-- [Byte Array Operations](#byte-array-operations)
-- [Examples](#examples)
-
-## Overview
-
-`RedisManager` leverages the `Jedis` library to interact with a Redis server, providing a simplified and concise interface for performing common Redis operations.
-
-## Constructor
-
-### `RedisManager(String server, String port, String auth)`
-Connects to the specified Redis server using given connection parameters.
-
-## List Operations
-
-### `lpush(String list, String val)`
-Pushes a value onto a list.
-
-### `lrange(String list, long start, long end)`
-Gets a range of elements from a list.
-
-### `lrem(String list, long count, String value)`
-Removes the first count occurrences of elements equal to value from the list.
-
-## Set Operations
-
-### `sadd(String set, String val)`
-Adds a member to a set.
-
-### `spop(String set)`
-Removes and returns a random member from a set.
-
-### `sismember(String set, String val)`
-Checks if a member is part of a set.
-
-## Key-Value Operations
-
-### `get(String key)`
-Gets the value of the specified key.
-
-### `set(String key, String value)`
-Sets the specified key to the specified value.
-
-### `del(String... keys)`
-Deletes one or more keys.
-
-## Byte Array Operations
-
-### `lpush(String list, byte[] val)`
-Pushes a byte array onto a list.
-
-### `sadd(String set, byte[] val)`
-Adds a byte array to a set.
-
-### `set(String key, byte[] value)`
-Sets the specified key to the specified byte array.
-
-## Examples
-
-### Example 1: Connecting to a Redis Server
+This method-body snippet connects to a local Redis instance and uses an example
+key; run it only against the Redis service and namespace you intend to modify:
 
 ```java
-RedisManager manager = new RedisManager("localhost", "6379", "password");
+import com.jordansamhi.androspecter.network.RedisManager;
+
+try (RedisManager redis = new RedisManager("localhost", "6379",
+        System.getenv("REDIS_PASSWORD"))) {
+    redis.sadd("my-analysis:pop", "replace-with-a-real-apk-sha256");
+    System.out.println(redis.scard("my-analysis:pop"));
+}
 ```
 
-### Example 2: List Operations
+The constructor requires server and port strings. Authentication is omitted when
+its third argument is null or empty. There is no public no-argument constructor.
+Connection or authentication failures propagate as exceptions.
 
-```java
-manager.lpush("myList", "value");
-List<String> values = manager.lrange("myList", 0, -1);
-```
+| Operations | Purpose |
+| --- | --- |
+| `lpush`, `llen`, `lrange`, `lrem` | Add, inspect, and remove list entries |
+| `sadd`, `spop`, `sismember`, `scard`, `smembers` | Add, consume, and inspect set members |
+| `set`, `get`, `del` | Store, read, and delete values |
 
-### Example 3: Set and Key-Value Operations
+`spop` consumes a random set member; it is not a peek. Missing values can return
+null. `lrange(key, 0, -1)` reads the whole list. `lrem` uses Redis count semantics:
+positive counts remove from the head, negative from the tail, and zero removes
+all matches.
 
-```java
-manager.sadd("mySet", "value");
-String value = manager.get("key");
-```
-
-### Example 4: Byte Array Operations
-
-```java
-byte[] byteArray = "value".getBytes(StandardCharsets.UTF_8);
-manager.lpush("myList", byteArray);
-```
-
-These examples showcase how to use `RedisManager` to perform various Redis operations.
+`lpush`, `sadd`, and `set` also accept byte arrays; their string keys are encoded
+as UTF-8. The string read methods do not provide a general binary round trip.
+Do not share one manager concurrently across threads. See
+[AndroidAppsProcessor](AndroidAppsProcessor) for the worker's set names and lifecycle.

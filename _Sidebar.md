@@ -1,20 +1,37 @@
-## Table of Contents
+## Start here
 
 - [Home](Home)
-- [AndroidAppInspector](AndroidAppInspector)
-- [AndroidAppsProcessor](AndroidAppsProcessor)
-- [AndroZooUtils](AndroZooUtils)
-- [CommandLineOption](CommandLineOption)
-- [CommandLineOptions](CommandLineOptions)
+- [Getting started](Getting-started)
+- [Runnable examples](https://github.com/JordanSamhi/AndroSpecter/tree/main/examples)
+
+## Guides
+
+- [Analysis sessions](Analysis-sessions)
+- [Call graphs and inspection](Call-graphs-and-inspection)
+- [Taint analysis](Taint-analysis)
+- [Instrumentation](Instrumentation)
+- [Cancellation and logging](Cancellation-and-logging)
+- [Migration and troubleshooting](Migration-and-troubleshooting)
+
+## Utility reference
+
 - [FlowdroidUtils](FlowdroidUtils)
-- [Instrumenter](Instrumenter)
-- [LibrariesManager](LibrariesManager)
-- [MethodSignatureConverter](MethodSignatureConverter)
-- [RedisManager](RedisManager)
-- [ResultsAccumulator](ResultsAccumulator)
 - [SootUtils](SootUtils)
+- [AndroidAppInspector](AndroidAppInspector)
 - [SourcesSinksManager](SourcesSinksManager)
-- [SystemManager](SystemManager)
+- [ResultsAccumulator](ResultsAccumulator)
+- [Logger (formerly documented as Instrumenter)](Instrumenter)
+- [CommandLineOptions](CommandLineOptions)
+- [CommandLineOption](CommandLineOption)
 - [TimeOut](TimeOut)
-- [TmpFolder](TmpFolder)
 - [Writer](Writer)
+- [LibrariesManager](LibrariesManager)
+- [SystemManager](SystemManager)
+- [MethodSignatureConverter](MethodSignatureConverter)
+- [TmpFolder](TmpFolder)
+
+## Batch processing
+
+- [AndroZooUtils](AndroZooUtils)
+- [RedisManager](RedisManager)
+- [AndroidAppsProcessor](AndroidAppsProcessor)

@@ -1,49 +1,30 @@
-# LibrariesManager 📚
+# LibrariesManager
 
-`LibrariesManager` is a class designed to load and manage the list of known library packages within an Android application. It extends the `FileLoader` abstract class to load the list from a file and applies the Singleton pattern.
+`com.jordansamhi.androspecter.files.LibrariesManager` is the legacy classifier
+using package prefixes from the bundled `libraries.txt` resource. It identifies
+known prefixes; it does not establish code ownership or detect every library.
+Its result is independent of Soot's application-class flag.
 
-## Table of Contents
+## Prefer configurable filtering for new inspections
 
-- [Overview](#overview)
-- [Methods](#methods)
-- [Usage](#usage)
-
-## Overview
-
-`LibrariesManager` ensures that library packages are properly identified and distinguished within an Android application. It utilizes the Soot framework and leverages the Singleton design pattern.
-
-## Methods
-
-### `v()`
-Returns the singleton instance of LibrariesManager.
-
-### `getFile()`
-Returns the libraries file path.
-
-### `isLibrary(SootClass sc)`
-Checks whether a given `SootClass` belongs to a library.
-  - **Parameters:** `sc` - the SootClass to check.
-  - **Return Value:** `true` if the SootClass belongs to a library, `false` otherwise.
-
-## Usage
-
-### Example 1: Getting Instance
+Inside an open `AndroidAnalysis analysis`, this method-body snippet opts into the
+bundled list. The imports belong at the top of your source file:
 
 ```java
-LibrariesManager manager = LibrariesManager.v();
+import com.jordansamhi.androspecter.inspection.Inspection;
+import com.jordansamhi.androspecter.inspection.LibraryFilter;
+import soot.SootClass;
+
+analysis.inspect(Inspection.builder()
+    .classes(SootClass::isApplicationClass)
+    .excludeLibraries(LibraryFilter.knownLibraries())
+    .onClass(clazz -> System.out.println(clazz.getName()))
+    .build());
 ```
 
-### Example 2: Checking a Class
+For a caller-defined policy, use `LibraryFilter.packages("androidx", "com.vendor")`
+or `LibraryFilter.from(predicate)`. See [Call graphs and inspection](Call-graphs-and-inspection).
 
-```java
-SootClass sootClass = // Retrieve a SootClass instance
-boolean isLibrary = manager.isLibrary(sootClass);
-
-if (isLibrary) {
-    System.out.println("The class is a library.");
-} else {
-    System.out.println("The class is not a library.");
-}
-```
-
-These examples demonstrate how to use `LibrariesManager` to manage and identify libraries within an Android application. By leveraging Soot, it provides a concise way to handle library packages and load them from a specified file at startup.
+Existing code can call `LibrariesManager.v().isLibrary(clazz)` with a live
+`SootClass` from its current analysis. `getFile()` is a protected implementation
+hook, not a public API for selecting a custom file.

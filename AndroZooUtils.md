@@ -1,28 +1,40 @@
-# AndroZooUtils 🧰
+# AndroZooUtils
 
-The `AndroZooUtils` class is part of the AndroSpecter library and serves as a utility class for downloading APK files from AndroZoo using the provided API key and path. 
+`com.jordansamhi.androspecter.AndroZooUtils` downloads an APK by its SHA-256 using
+a caller-supplied AndroZoo API key. It is optional: local APK analysis does not
+require an AndroZoo account.
 
-## Class Definition
-
-### Constructors
-
-The class offers two constructors:
-1. **`public AndroZooUtils(String apiKey, String path)`**: Constructs a new `AndroZooUtils` object with the given API key and path to store downloaded APKs.
-2. **`public AndroZooUtils(String apiKey)`**: Constructs a new `AndroZooUtils` object with the given API key and sets the path to store downloaded APK files to the system temporary folder.
-
-### Methods
-
-- **`public String getApk(String sha256)`**: Downloads an APK file with the given SHA-256 hash from AndroZoo, using the provided API key and path to store the file.
-
-## Usage
-
-Here is an example of how to use the `AndroZooUtils` class to download an APK file:
+Place the imports at the top of your source file; the rest is a method-body
+snippet that may throw `IOException` while creating the download directory.
+Supply your own key through the environment and a real SHA-256 value:
 
 ```java
-AndroZooUtils androZooUtils = new AndroZooUtils("your-api-key-here");
-String apkPath = androZooUtils.getApk("SHA-256-hash-here");
+import com.jordansamhi.androspecter.AndroZooUtils;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Objects;
 
-if (apkPath != null) {
-    // Do something with the downloaded APK file
+String apiKey = Objects.requireNonNull(System.getenv("ANDROZOO_API_KEY"));
+String sha256 = Objects.requireNonNull(System.getenv("APK_SHA256"));
+Path downloads = Files.createDirectories(Path.of("downloads"));
+AndroZooUtils downloader = new AndroZooUtils(apiKey, downloads.toString());
+String apkPath = downloader.getApk(sha256);
+if (apkPath == null) {
+    throw new IllegalStateException("APK download failed; inspect the application logs");
 }
+System.out.println(apkPath);
 ```
+
+`getApk` expects 64 hexadecimal characters. It returns a local path or null on
+failure, including invalid input, interruption, HTTP errors, and unusable output
+locations. It logs failures through the caller's logging setup. The directory
+must already exist and be writable.
+
+Downloads use finite connection/read timeouts and a temporary file, cleaning up
+partial downloads on failure. An existing nonempty readable destination is reused;
+it is not rehashed to verify its contents. The returned APK belongs to the caller.
+When used by [AndroidAppsProcessor](AndroidAppsProcessor), it is deleted after
+processing, so use a dedicated worker download directory.
+
+`new AndroZooUtils(apiKey)` uses the JVM temporary directory. It is not a no-argument
+constructor. See [Analysis sessions](Analysis-sessions) to analyze the resulting path.

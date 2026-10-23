@@ -1,92 +1,93 @@
-# CommandLineOptions 🎛
+# CommandLineOptions
 
-The `CommandLineOptions` class is a singleton class that handles command-line options parsing and validation. It encapsulates the Apache Commons CLI library for this purpose.
+`com.jordansamhi.androspecter.commandlineoptions.CommandLineOptions` wraps Apache Commons CLI with caller-owned parser instances and immutable results. In the current unpublished `1.2.0-SNAPSHOT` API, parsing **does not print help or exit the JVM**. The executable decides how to display errors and help and what exit status to use.
 
-## Table of Contents
+This is an optional utility for applications built with AndroSpecter. It does not define a built-in analyzer command or make the library JAR executable.
 
-- [Overview](#overview)
-- [Attributes](#attributes)
-- [Methods](#methods)
-- [Examples](#examples)
+## Parse and handle the result
 
-## Overview
-
-This class serves as a central point for managing command-line options within the application, allowing for easy addition, retrieval, and parsing of options.
-
-## Attributes
-
-- `options`: Apache Commons CLI `Options` object for regular options.
-- `firstOptions`: Apache Commons CLI `Options` object for first options like help.
-- `parser`: Apache Commons CLI `Parser` object to parse command-line options.
-- `cmdLine`: Apache Commons CLI `CommandLine` object holding parsed options.
-- `appName`: The application's name.
-- `optionList`: List of `CommandLineOption` objects.
-
-## Methods
-
-- **Singleton Pattern**: `v()` method to get the singleton instance.
-- **Parsing**: `parseArgs(String[] args)` for parsing command-line arguments.
-- **Option Management**: `addOption(CommandLineOption option)` to add an option, and `getOptionValue(String longOpt)` to retrieve an option's value.
-- **Application Name Management**: `getAppName()` and `setAppName(String appName)` to get and set the application name, respectively.
-
-## Examples
-
-### Example 1: Singleton Instance Retrieval
+This complete utility class declares one required path option and one optional flag. Its `run` method returns a status to its caller; it does not terminate the process or launch an analysis.
 
 ```java
-CommandLineOptions clo = CommandLineOptions.v();
+import com.jordansamhi.androspecter.commandlineoptions.CommandLineOption;
+import com.jordansamhi.androspecter.commandlineoptions.CommandLineOptions;
+import java.io.PrintStream;
+
+public final class CommandLineExample {
+    /**
+     * Parses an application's arguments and reports the selected input.
+     * @param args command-line arguments supplied by the application
+     * @param out destination for help and accepted input
+     * @param err destination for validation errors
+     * @return 0 for help or valid input, 2 for invalid input
+     */
+    public static int run(String[] args, PrintStream out, PrintStream err) {
+        CommandLineOptions options = new CommandLineOptions("my-analysis-tool");
+        options.addOption(new CommandLineOption(
+            "apk", "a", "APK file to analyze", true, true));
+        options.addOption(new CommandLineOption(
+            "verbose", "v", "Enable application verbosity", false, false));
+
+        try {
+            CommandLineOptions.ParseResult parsed = options.parse(args);
+            if (parsed.helpRequested()) {
+                out.print(parsed.helpText());
+                return 0;
+            }
+            if (!parsed.arguments().isEmpty()) {
+                err.println("Unexpected positional arguments: " + parsed.arguments());
+                err.print(parsed.helpText());
+                return 2;
+            }
+            out.println("APK: " + parsed.getOptionValue("apk"));
+            out.println("Verbose: " + parsed.hasOption("verbose"));
+            return 0;
+        } catch (CommandLineOptions.ValidationException ex) {
+            err.println(ex.getMessage());
+            err.print(options.helpText());
+            return 2;
+        }
+    }
+}
 ```
 
-### Example 2: Adding and Parsing Options
+The caller can invoke `CommandLineExample.run(args, System.out, System.err)` from its own entry point. Successful parsing validates the argument structure, not the file's existence or the APK's contents. A verbosity flag is only parsed data; the application must decide what it changes.
 
-```java
-CommandLineOptions clo = CommandLineOptions.v();
-clo.setAppName("MyApp");
+The parser already includes `-h` / `--help`. **Do not register another help option**: the aliases `h` and `help` are reserved.
 
-// Adding options
-CommandLineOption helpOption = new CommandLineOption("help", "h", "Displays help information.", false, false);
-clo.addOption(helpOption);
+## Parsing rules
 
-// Parsing arguments
-String[] args = {"-h"};
-clo.parseArgs(args);
-```
+- Required options must be present unless a genuine help flag was parsed. `--help` alone is therefore valid even with required options.
+- Unknown options and missing argument values still produce `ValidationException`, including alongside help.
+- Long-option abbreviations are disabled: use the complete registered alias.
+- Tokens after `--` are positional arguments. `-- --help` does not request help. An option value such as `--input=--help` is also a value, not a help request, when `input` is a registered value-taking option.
+- `parse(...)` rejects a null argument array and null elements with `ValidationException`.
+- Positional arguments are returned rather than rejected automatically. The example above chooses to reject them in application code.
 
-### Example 3: Retrieving Option Value
+## Read immutable results
 
-```java
-CommandLineOptions clo = CommandLineOptions.v();
-CommandLineOption fileOption = new CommandLineOption("file", "f", "Specify the file path.", true, true);
-clo.addOption(fileOption);
+| `ParseResult` method | Meaning |
+| --- | --- |
+| `helpRequested()` | Whether the help option was present |
+| `helpText()` | Formatted help captured at parse time |
+| `hasOption(alias)` | Presence of a short or long alias, without leading hyphens |
+| `getOptionValue(alias)` | The argument, or null for a flag, absent option, or unknown alias |
+| `arguments()` | Immutable positional arguments in input order |
 
-String[] args = {"-f", "/path/to/file.txt"};
-clo.parseArgs(args);
+Use `hasOption(...)` for flags; their value is null even when present. Repeated value options retain the first value. Later parses, parser resets, and descriptor edits do not change an already returned `ParseResult`.
 
-String filePath = clo.getOptionValue("file"); // Returns "/path/to/file.txt"
-```
+## Configure an instance
 
-Certainly! Below is a typical example demonstrating the use of the `CommandLineOptions` class for Android analysis with the AndroSpecter library. This example could be part of a setup for an experiment involving FlowDroid analysis with AndroLibZoo, including connectivity to a Redis server.
+`new CommandLineOptions("tool-name")` is ready for option registration and parsing. The no-argument constructor requires `setAppName(...)` before `parse(...)` or `helpText()`; missing names produce `IllegalStateException`, and null or blank names are rejected.
 
-### Example 4: AndroLibZoo FlowDroid Experiment Configuration
+`addOption(...)` copies a [CommandLineOption](CommandLineOption) declaration and rejects duplicate or reserved aliases. Subsequent descriptor changes do not reconfigure the registered option. Each parser is independent; configure and use it on one thread.
 
-```java
-// Create and configure the CommandLineOptions instance
-CommandLineOptions options = CommandLineOptions.v();
-options.setAppName("AndroLibZoo FlowDroid Experiment");
+`reset()` removes registered options, clears the latest parsed state, and unsets the application name. The built-in help option remains. Set the name again before parsing.
 
-// Set various necessary options
-options.addOption(new CommandLineOption("apikey", "a", "AndroZoo API key", true, true));
-options.addOption(new CommandLineOption("platforms", "p", "Platform file", true, true));
-options.addOption(new CommandLineOption("redis-srv", "s", "Sets the redis server address", true, true));
-options.addOption(new CommandLineOption("redis-port", "n", "Sets the redis port to connect to", true, true));
-options.addOption(new CommandLineOption("redis-pwd", "w", "Sets the redis password", true, true));
-options.addOption(new CommandLineOption("redis-root", "o", "Sets the redis root list/set", true, true));
-options.addOption(new CommandLineOption("tool", "t", "The tool to use", true, true));
+## Legacy migration
 
-// Parse the command-line arguments
-options.parseArgs(args);
-```
+`CommandLineOptions.v()`, `parseArgs(...)`, and parser-level value getters remain deprecated compatibility APIs. The singleton shares mutable state. `parseArgs(...)` now behaves like `parse(...)`: help does not print, and errors throw instead of exiting. If retaining it temporarily, inspect `isHelpRequested()` and `helpText()` and catch `ValidationException` explicitly.
 
-This code snippet demonstrates how the AndroSpecter library can be leveraged to configure various aspects of an Android analysis experiment. It includes setting up the API key, platform file, Redis server configurations, and specifying the analysis tool. The `parseArgs` method is then used to parse the command-line arguments, ensuring that all required parameters are properly configured for the experiment.
+Each parse attempt clears legacy values, even when parsing fails. Successful parses also update the original descriptors' legacy `value` fields. New code should keep the immutable result instead of reading shared parser or descriptor state.
 
-`CommandLineOptions` class simplifies the task of handling command-line options within a Java application, providing an efficient way to add, parse, and retrieve options. It is designed to be used in conjunction with the `CommandLineOption` class, enabling an integrated and clear approach to command-line parsing.
+See [Cancellation and logging](Cancellation-and-logging) for the rest of the caller-owned execution policy. Runnable APK examples have their own entry points and argument contracts in the [examples README](https://github.com/JordanSamhi/AndroSpecter/blob/main/examples/README.md).
