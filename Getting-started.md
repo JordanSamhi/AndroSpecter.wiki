@@ -5,6 +5,9 @@
 Use **JDK 17 or later**, Maven, and an Android SDK `platforms` directory containing
 `android-<api>/android.jar` installations. An APK is the analysis input. No connected
 device, Redis server, or AndroZoo account is required for the core workflows.
+Manifest-only reads through `ApkInfo.read(apk)` need no Android SDK or Soot session.
+Saved graphs can also be queried without an SDK; see [APK metadata](APK-metadata)
+and [Graph export and comparison](Graph-export-and-comparison).
 
 Check that `java -version` and `mvn -version` select the intended JDK. This checkout
 pins Soot **4.7.1** and FlowDroid **2.15.1**. Its own version is **1.2.0-SNAPSHOT**.
@@ -101,6 +104,8 @@ java -Xmx4g -cp 'examples/target/classes:examples/target/dependency/*' \
 package prefix. Its full call graph still includes framework and generated entry
 points. See the [example README](https://github.com/JordanSamhi/AndroSpecter/blob/main/examples/README.md)
 for taint, instrumentation, and cancellation commands.
+It also covers `PrintApkInfo`, class-only inspection with `InspectClasses`, and the
+`ExportGraph`/`GraphQueries` workflow.
 
 AndroSpecter is a library, and its own JAR has no main entry point. These examples
 run through an explicit Java classpath; they do not claim that a thin Maven JAR
@@ -120,3 +125,6 @@ Javadoc; see the [contribution guidelines](https://github.com/JordanSamhi/AndroS
 
 Next: [Analysis sessions](Analysis-sessions), then
 [Call graphs and inspection](Call-graphs-and-inspection) or [Taint analysis](Taint-analysis).
+
+Maintainers: the [release guide](https://github.com/JordanSamhi/AndroSpecter/blob/main/RELEASING.md)
+uses the Central Publisher Portal and includes local release packaging checks.

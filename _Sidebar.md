@@ -7,11 +7,14 @@
 ## Guides
 
 - [Analysis sessions](Analysis-sessions)
+- [APK metadata](APK-metadata)
 - [Call graphs and inspection](Call-graphs-and-inspection)
+- [Graph export and comparison](Graph-export-and-comparison)
 - [Taint analysis](Taint-analysis)
 - [Instrumentation](Instrumentation)
 - [Cancellation and logging](Cancellation-and-logging)
 - [Migration and troubleshooting](Migration-and-troubleshooting)
+- [Publishing releases](https://github.com/JordanSamhi/AndroSpecter/blob/main/RELEASING.md)
 
 ## Utility reference
 

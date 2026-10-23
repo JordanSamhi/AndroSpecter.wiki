@@ -18,16 +18,19 @@ locally; it is not a Maven Central release. See [Getting started](Getting-starte
 | --- | --- |
 | Install the library and run a complete example | [Getting started](Getting-started) |
 | Open and close an analysis safely | [Analysis sessions](Analysis-sessions) |
-| Query callers/callees or inspect selected code | [Call graphs and inspection](Call-graphs-and-inspection) |
+| Read manifest components, permissions, and SDK attributes without Soot | [APK metadata](APK-metadata) |
+| Query reachability and shortest paths or inspect selected code | [Call graphs and inspection](Call-graphs-and-inspection) |
+| Save, reload, visualize, or compare graphs | [Graph export and comparison](Graph-export-and-comparison) |
 | Configure sources/sinks and export structured findings | [Taint analysis](Taint-analysis) |
 | Insert logging probes and combine transformations | [Instrumentation](Instrumentation) |
 | Control deadlines, cancellation, CLI parsing, and logging | [Cancellation and logging](Cancellation-and-logging) |
 | Upgrade an existing integration or investigate an error | [Migration and troubleshooting](Migration-and-troubleshooting) |
 
-The repository contains [four runnable examples](https://github.com/JordanSamhi/AndroSpecter/tree/main/examples)
-with their own Maven project. Start with `InspectApk`, then adapt its package filter
-to your analysis. `AnalyzeTaint`, `InstrumentInMemory`, and `CancelAnalysis` demonstrate
-additional workflows.
+The repository contains [eight runnable examples](https://github.com/JordanSamhi/AndroSpecter/tree/main/examples)
+with their own Maven project. Start with `InspectApk`, or use `PrintApkInfo` for
+metadata without an SDK. `InspectClasses` defers graph construction; `ExportGraph`
+and `GraphQueries` support saved graphs. `AnalyzeTaint`, `InstrumentInMemory`, and
+`CancelAnalysis` demonstrate the other analysis workflows.
 
 ## Reference and supporting utilities
 
@@ -41,6 +44,10 @@ older singleton workflows explain their current behavior and point to the instan
 APIs. [AndroZooUtils](AndroZooUtils), [RedisManager](RedisManager), and
 [AndroidAppsProcessor](AndroidAppsProcessor) are optional supporting tools; they are
 not prerequisites for analyzing a local APK.
+
+Maintainers can use the [release guide](https://github.com/JordanSamhi/AndroSpecter/blob/main/RELEASING.md)
+for the Central Publisher Portal setup and local packaging checks. The development
+version described here has not been published by updating this documentation.
 
 [Repository](https://github.com/JordanSamhi/AndroSpecter) ·
 [Issues](https://github.com/JordanSamhi/AndroSpecter/issues) ·

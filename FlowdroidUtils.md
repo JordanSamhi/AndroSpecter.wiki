@@ -12,9 +12,25 @@
 - Initialization calls `G.reset()`, disables code elimination, enables precise path reconstruction, and constructs Android entry points and a call graph. It then configures subsequent taint runs to reuse the current Soot instance.
 - The returned `SetupApplication` is live and mutable. It must not be reused after the relevant Soot state is reset. The wrapper does not detect external resets or acquire the managed-session guard.
 
-A fourth argument, `Consumer<InfoflowAndroidConfiguration>`, can customize options after defaults and before backend construction. For example, `configuration -> configuration.setDataFlowTimeout(60)` sets the backend data-flow timeout in seconds. The customizer may override defaults. Reinitialization discards the previous initialization and clears cancellation; a failed attempt does not restore the old scene.
+A fourth argument, `Consumer<InfoflowAndroidConfiguration>`, can customize options after defaults and before backend construction. For example, `configuration -> configuration.setDataFlowTimeout(60)` sets the backend data-flow timeout in seconds. This low-level callback receives the live configuration and may override defaults; it does not provide the managed builder's copying or protected-input validation. Reinitialization discards the previous initialization and clears cancellation; a failed attempt does not restore the old scene.
 
 Do not initialize this wrapper while an `AndroidAnalysis` or another Soot user is active. Except for `abortAnalysis()`, operations on one wrapper must not run concurrently. The caller owns final cleanup.
+
+## Class-only initialization and promotion
+
+The five-argument overload adds `InitializationMode` after the customizer:
+
+```text
+initializeFlowdroid(platformsPath, sootConfig, algorithm, customizer, initializationMode)
+```
+
+`InitializationMode.EAGER` preserves the existing behavior. `CLASSES_ONLY` initializes APK class loading with the Android platform and additional classpath, prepares Jimple, and patches framework models, but does not discover Android callbacks or build a graph. It uses FlowDroid-compatible Soot input settings and respects the supplied Soot-options callback, including exclusions. Class loading itself can still load supporting classes and prepare bodies; this is not manifest-only parsing.
+
+The returned application is configured with `SootIntegrationMode.UseExistingInstance`. A later `application.constructCallgraph()` or wrapper taint run builds its Android prerequisites without resetting the loaded scene. Graph construction configures the selected algorithm at promotion. This preserves intervening scene/body edits under the default no-code-elimination configuration. The caller must continue to own the same Soot generation throughout.
+
+Class-only initialization rejects a customizer that selects an existing-scene integration mode before loading: this initializer creates and owns its new scene. A class-loading failure or observed cancellation leaves the wrapper uninitialized; subsequent taint calls throw until initialization succeeds. Cancellation during loading remains cooperative.
+
+For application code, prefer the managed builder's `initializationMode(CLASSES_ONLY)`, `pathReconstruction(...)`, `callbacks(...)`, `additionalClasspath(...)`, and guarded `configureFlowDroid(...)`. [Analysis sessions](Analysis-sessions) documents their exact defaults, validation, and a scoped example. Direct wrapper customization deliberately remains an advanced caller-owned API.
 
 ## Complete low-level example
 

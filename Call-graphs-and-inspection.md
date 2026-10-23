@@ -1,6 +1,6 @@
 # Call graphs and inspection
 
-Use `AndroidAnalysis.callGraph()` for detached graph queries and `Inspection` for selected callbacks over the current Soot model. These answer different questions: graph nodes are methods incident to edges, while inspection can visit declared methods that have no edge. Start with [Analysis sessions](Analysis-sessions) for dependencies and lifecycle rules.
+Use `AndroidAnalysis.callGraph()` for detached graph queries and `Inspection` for selected callbacks over the current Soot model. A graph captured from Soot contains methods incident to edges, while inspection can visit declared methods that have no edge. Graph factories and filtered subgraphs can also retain explicitly supplied or selected isolated nodes. Start with [Analysis sessions](Analysis-sessions) for dependencies and lifecycle rules.
 
 ## Inspect selected classes and query a graph
 
@@ -93,18 +93,71 @@ java -Xmx4g -cp 'examples/target/classes:examples/target/dependency/*' \
 | Query/value | Meaning |
 |---|---|
 | `analysisId()` | Session identifier attached at capture |
-| `methods()` | Immutable set of signatures appearing as source or target of at least one edge |
+| `methods()` | Immutable node set: edge endpoints when captured from Soot, plus any explicitly supplied or retained isolated nodes |
 | `edges()` | Immutable list retaining every captured edge, including parallel entries |
 | `callersOf(signature)` / `calleesOf(signature)` | Indexed sets of distinct adjacent method signatures |
 | `incomingEdges(signature)` / `outgoingEdges(signature)` | Indexed lists preserving individual edges and call sites |
-| `containsMethod(signature)` | Whether the signature is an incident graph node |
+| `containsMethod(signature)` | Whether the signature is a node, including an explicitly retained isolated node |
 | `containsEdge(source, target)` | Whether any directed edge connects the two signatures, regardless of kind or site |
+| `reachableFrom(source)` / `reachableTo(target)` | Forward/reverse transitive closure, including the starting node if known |
+| `canReach(source, target)` | Whether a path of zero or more directed edges exists |
+| `shortestPath(source, target)` | Deterministic shortest node sequence, including both endpoints |
+| `subgraph(methodPredicate[, edgePredicate])` | Detached filtered graph retaining selected nodes even if isolated |
 
-Unknown signatures yield empty query collections or `false`. Null signatures are rejected. No query reloads bodies or scans the entire graph to find a method's adjacency.
+Unknown signatures yield empty query collections or `false`, even for `canReach("missing", "missing")`. A known isolated node reaches itself and has a one-node shortest path to itself. Null signatures are rejected. Adjacency queries use indexes; transitive queries traverse those indexes without loading Soot bodies.
 
 Each `CallGraphEdge` stores `source`, `target`, `kind`, `callSite`, and `callSiteIndex`. `callSite` is processed Jimple text, or null when there is no source unit. The index is the zero-based position in the source's active body at capture time; `-1` means unavailable. It is not a source line number or DEX offset. Different sites can have identical text. Parallel edges remain separate even when their detached values match; Soot context objects are not retained.
 
-Capture does not load missing bodies. It creates detached values and indexes in addition to the live backend graph, so account for both when sizing memory for large APKs. The snapshot includes generated entry points; unlike some legacy [SootUtils](SootUtils) methods, it does not remove dummy-main nodes. Isolated methods are absent because Soot's call graph is edge-based.
+Capture does not load missing bodies. It creates detached values and indexes in addition to the live backend graph, so account for both when sizing memory for large APKs. The snapshot includes generated entry points; unlike some legacy [SootUtils](SootUtils) methods, it does not remove dummy-main nodes. Direct Soot capture excludes isolated declarations because the backend call graph is edge-based.
+
+`CallGraphSnapshot.of(id, edges)` builds a snapshot from detached edges. The overload
+`of(id, methods, edges)` retains an explicit node set and rejects edges whose endpoints
+are missing from it. Repeated method identifiers are deduplicated; parallel edge entries
+are preserved. Neither factory parses method signatures or checks whether a method was
+actually declared in an APK.
+
+## Reachability, shortest paths, and subgraphs
+
+The following method-body snippet assumes a `CallGraphSnapshot graph` already captured
+or imported. It works after the analysis has closed. Replace both signatures with methods
+from your graph:
+
+```java
+String source = "<com.example.app.Entry: void start()>";
+String target = "<com.example.app.Output: void send(java.lang.String)>";
+System.out.println(graph.canReach(source, target));
+var path = graph.shortestPath(source, target);
+System.out.println(path);
+if (!path.isEmpty()) {
+    System.out.println("Edges in shortest path: " + (path.size() - 1));
+}
+
+var reachable = graph.reachableFrom(source);
+var downstream = graph.subgraph(reachable::contains);
+var staticCalls = graph.subgraph(method -> true, edge -> edge.kind().equals("STATIC"));
+System.out.println("Reachable nodes: " + downstream.methods().size());
+System.out.println("Reachable using only STATIC edges: " + staticCalls.canReach(source, target));
+```
+
+`shortestPath` minimizes edge count. Its list includes both endpoints, so a path with
+three nodes has two edges. Equal-length alternatives are resolved by lexicographic
+neighbor order, independently of edge insertion order. Cycles terminate, and parallel
+edges do not duplicate closure members. Closure sets are immutable and sorted by signature.
+There is no hidden traversal limit or silently truncated result.
+
+These queries establish reachability **in the supplied call graph**. They do not prove
+that a path is executable or that data flows along it. Filtering can remove possible
+paths, so interpret a negative answer relative to the selected nodes and edge kinds.
+
+Subgraph node predicates run once per node. Edge predicates run only for edges whose
+endpoints both pass the node predicate. The originating analysis ID is retained, the
+original graph is unchanged, and selected nodes remain present even if no edge survives.
+Keeping every node while filtering edges, as above, can therefore create isolated nodes.
+
+For JSON import/export, DOT visualization, and multiplicity-aware comparisons, see
+[Graph export and comparison](Graph-export-and-comparison). The runnable
+[GraphQueries example](https://github.com/JordanSamhi/AndroSpecter/blob/main/examples/src/main/java/com/jordansamhi/androspecter/examples/GraphQueries.java)
+performs these queries on a JSON file without reopening an APK.
 
 ## Optional callbacks and filter composition
 
