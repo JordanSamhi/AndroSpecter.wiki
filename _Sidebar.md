@@ -2,6 +2,7 @@
 
 - [Home](Home)
 - [Getting started](Getting-started)
+- [Command-line tool](Command-line-tool)
 - [Runnable examples](https://github.com/JordanSamhi/AndroSpecter/tree/main/examples)
 
 ## Guides

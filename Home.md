@@ -5,8 +5,9 @@
 </p>
 
 AndroSpecter is a Java library that wraps Soot and FlowDroid for Android call-graph
-construction, code inspection, taint analysis, and instrumentation. Your application
-owns execution and output; the library does not provide a standalone CLI.
+construction, code inspection, taint analysis, and instrumentation. Embed the library
+in your application or use the separate [command-line tool](Command-line-tool) for
+metadata, inspection, graphs, and taint analysis.
 
 This wiki describes the **1.2.0-SNAPSHOT development APIs**, using Java 17 or later,
 Soot 4.7.1, and FlowDroid 2.15.1. The development artifact must be built and installed
@@ -17,6 +18,7 @@ locally; it is not a Maven Central release. See [Getting started](Getting-starte
 | I want to… | Read |
 | --- | --- |
 | Install the library and run a complete example | [Getting started](Getting-started) |
+| Analyze an APK or query a saved graph from the terminal | [Command-line tool](Command-line-tool) |
 | Open and close an analysis safely | [Analysis sessions](Analysis-sessions) |
 | Read manifest components, permissions, and SDK attributes without Soot | [APK metadata](APK-metadata) |
 | Query reachability and shortest paths or inspect selected code | [Call graphs and inspection](Call-graphs-and-inspection) |

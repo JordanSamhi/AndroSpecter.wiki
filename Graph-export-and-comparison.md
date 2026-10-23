@@ -175,6 +175,40 @@ normalize obfuscated/renamed method signatures across APK versions.
 The runnable [InstrumentInMemory example](https://github.com/JordanSamhi/AndroSpecter/blob/main/examples/src/main/java/com/jordansamhi/androspecter/examples/InstrumentInMemory.java)
 also compares snapshots before and after applying its transformation pipeline.
 
+## Explore a graph in an offline HTML page
+
+`GraphHtml.write(graph, writer)` exports a self-contained interactive viewer from
+the same detached snapshot. For example, with an existing `CallGraphSnapshot graph`:
+
+```java
+try (java.io.Writer writer = java.nio.file.Files.newBufferedWriter(
+        java.nio.file.Path.of("callgraph.html"), java.nio.charset.StandardCharsets.UTF_8)) {
+    com.jordansamhi.androspecter.graph.GraphHtml.write(graph, writer);
+}
+```
+
+Open the file directly in a browser. Search covers all exported methods; selecting
+a method shows its callers and callees. Directed edges retain Soot edge kinds,
+parallel-call counts, and call-site details. Pan, zoom, and fit controls help
+explore a neighborhood. The viewer caps the visible neighborhood at 60 methods
+and 180 grouped relationships and displays omitted counts. These rendering limits
+do not remove data from the file: the full selected snapshot is embedded, so large
+graphs still consume browser memory. Filter the snapshot before exporting when
+you need a smaller report.
+
+All scripts, styles, and data are embedded; the viewer requires no server, CDN, or
+network access. Graph strings are escaped for HTML embedding and rendered as text.
+The compact HTML payload is internal to the viewer; use `GraphJson` for versioned
+interchange between tools. The `write` method neither closes nor flushes the caller's
+writer, while `toHtml(graph)` returns the entire document as a string.
+
+The [standalone CLI](Command-line-tool) also creates these pages without writing Java:
+
+```sh
+bin/androspecter graph --input-json callgraph.json --format html -o callgraph.html
+```
+
 Source: [GraphJson](https://github.com/JordanSamhi/AndroSpecter/blob/main/src/main/java/com/jordansamhi/androspecter/graph/GraphJson.java),
 [GraphDot](https://github.com/JordanSamhi/AndroSpecter/blob/main/src/main/java/com/jordansamhi/androspecter/graph/GraphDot.java),
+[GraphHtml](https://github.com/JordanSamhi/AndroSpecter/blob/main/src/main/java/com/jordansamhi/androspecter/graph/GraphHtml.java),
 [GraphDifference](https://github.com/JordanSamhi/AndroSpecter/blob/main/src/main/java/com/jordansamhi/androspecter/graph/GraphDifference.java).

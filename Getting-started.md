@@ -25,6 +25,21 @@ makes it available in your local Maven repository. A published `1.1.8` artifact
 does not contain these new session APIs; changing a version string without
 installing the development build is not enough.
 
+## Use the command-line tool
+
+After installing the library, build the separate CLI from the repository root:
+
+```sh
+mvn -B -f cli/pom.xml package
+bin/androspecter --help
+bin/androspecter metadata --apk /absolute/path/to/app.apk
+```
+
+The executable artifact is `cli/target/androspecter-cli.jar`; it can also be run with
+`java -Xmx4g -jar cli/target/androspecter-cli.jar --help`. See the
+[command-line guide](Command-line-tool) for inspection, graph JSON/DOT/HTML export,
+offline queries, taint definitions, output protection, and exit codes.
+
 ## Use it in your application
 
 A minimal Java 17 Maven project can use this `pom.xml`:
@@ -67,7 +82,7 @@ A minimal Java 17 Maven project can use this `pom.xml`:
 ```
 
 Add the complete `QuickStart` class from the
-[repository README](https://github.com/JordanSamhi/AndroSpecter#your-first-analysis)
+[repository README](https://github.com/JordanSamhi/AndroSpecter#your-first-library-analysis)
 to `src/main/java/QuickStart.java`. From your application's directory:
 
 ```sh
@@ -107,9 +122,9 @@ for taint, instrumentation, and cancellation commands.
 It also covers `PrintApkInfo`, class-only inspection with `InspectClasses`, and the
 `ExportGraph`/`GraphQueries` workflow.
 
-AndroSpecter is a library, and its own JAR has no main entry point. These examples
-run through an explicit Java classpath; they do not claim that a thin Maven JAR
-can be launched with `java -jar`.
+The root library JAR has no main entry point. These Java examples run through an
+explicit classpath. For `java -jar`, use the separately built
+[CLI artifact](Command-line-tool#build-and-run).
 
 ## API reference
 

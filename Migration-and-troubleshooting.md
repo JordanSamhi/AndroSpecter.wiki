@@ -39,7 +39,7 @@ starts with an empty configuration.
 | Cannot resolve `androspecter:1.2.0-SNAPSHOT` | Run `mvn clean install` in the library checkout, using the same local Maven repository as the consumer |
 | `AndroidAnalysis` or another new class is missing | Inspect the resolved dependency version; published 1.1.8 is not the development build |
 | Unsupported class-file version | Check both `java -version` and `mvn -version`; use Java 17 or later |
-| `no main manifest attribute` | The library and the examples' thin JARs have no main manifest. Use the classpath commands in the example README |
+| `no main manifest attribute` | Run the standalone `cli/target/androspecter-cli.jar`; the library and examples' thin JARs use library/classpath workflows. See [Command-line tool](Command-line-tool) |
 | SLF4J reports no provider, or expected logs are absent | Add one compatible SLF4J 2.x provider to the application; the library supplies the facade only |
 | Missing Android classes/platform errors | Pass the SDK `platforms` directory and ensure it contains platform JARs |
 | Another `AndroidAnalysis` is open | Close the owning session before opening the next; use separate JVMs for parallel work |
@@ -74,7 +74,7 @@ A callback timeout can produce a partial graph. `AndroidAppsProcessor` uses
 
 ## Validation evidence
 
-Development validation on 2026-10-23 with Java 17 included 202 passing library
+Development validation on 2026-10-23 with Java 17 included 206 passing library
 tests, including two SDK-enabled tests using the reproducible APK fixture;
 strict public Javadoc checks; and execution of all eight runnable examples.
 The fixture produced one source-to-sink finding with a reconstructed path.
@@ -89,6 +89,15 @@ rendered the exported DOT. Instrumentation changed the fixture graph from 33 to
 55 edges, with 22 added edge occurrences and an unchanged original snapshot.
 The metadata and class-only examples also ran on Word Snake, with the latter
 selecting 23 methods and 131 invocation sites before Android model generation.
+
+The standalone CLI passed 18 tests, including two SDK-enabled tests, and strict
+public Javadoc checks. The packaged executable ran all five commands, including
+real APK taint analysis, cancellation, and offline JSON/DOT/HTML export. Graphviz
+rendered its DOT output. Browser checks exercised HTML method search, caller/callee
+filtering, call-site details, zoom, and pan; a separate viewer test covered a graph
+with 30001 methods. The Word Snake package-filtered report retained 12 methods
+and 3 edges from a full graph with 22214 methods and 925269 edges. Those filtered
+counts exclude calls with an endpoint outside the selected package.
 
 The Central publishing profile generated a local non-snapshot bundle with source
 and Javadoc JARs and verified checksums using upload suppression. This was an
