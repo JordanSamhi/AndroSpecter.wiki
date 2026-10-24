@@ -107,9 +107,19 @@ before export; it should not be treated as a read-only operation on the scene.
 
 `Logger.v()` remains a deprecated adapter. It creates the helper immediately, uses the legacy library classifier, and registers named transforms in Soot's global `jtp` pack. Its `instrument()` method runs **all** configured Soot packs, including unrelated transforms. Reacquire it after `G.reset()` and avoid registering the same named operation repeatedly.
 
-In the current version, Soot 4.7.1's normal worker-backed body-pack execution conflicts
-with this adapter's owner-thread check, even with `num_threads=1`, and can throw
-`IllegalStateException`. Use the instance-based managed workflow above. This is a
-known runtime limitation of the legacy pack path, not a missing APK or SDK setting.
+Call `instrument()` on the thread that created the logger. It supports Soot 4.7.1's
+body-pack workers, including `num_threads=1` and multiple workers, while preserving
+the configured pack order. The logger prepares its helper on the calling thread
+and serializes its own worker callbacks during this call. Public methods, including
+registration, direct insertion, and export, still require the creating thread;
+this does not enable concurrent analyses. To run these legacy transforms on Soot
+workers, use `logger.instrument()` rather than calling `PackManager.runPacks()` directly.
+
+Failures propagate to the caller and may leave partial instrumentation. A failed
+legacy pack run cannot be retried on the same logger: stop other Soot work, reset
+and reinitialize Soot, then reacquire `Logger.v()`. Soot can still have unrelated
+pack callbacks finishing after a failure; the logger's cleanup only governs its
+own callbacks. Successful runs leave registrations installed, so running again
+can add duplicate probes.
 
 For new code, construct `Logger` with an analysis context and use `analysis.apply(logger)` or an explicit pipeline. The old wiki title [Instrumenter](Instrumenter) is retained only as a migration reference.
