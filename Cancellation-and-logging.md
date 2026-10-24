@@ -69,7 +69,7 @@ Opening, inspection, and graph access report observed cancellation by throwing `
 
 | Builder setting | Scope |
 | --- | --- |
-| `callbackTimeout(Duration)` | FlowDroid callback analysis; expiration can leave a partial callback/call graph |
+| `callbackTimeout(Duration)` | FlowDroid `DEFAULT` callback analysis; expiration can leave a partial callback/call graph; ignored by `FAST` in FlowDroid 2.15.1 |
 | `taintTimeout(Duration)` | Data-flow phase |
 | `pathTimeout(Duration)` | Path reconstruction; flows may exist without reconstructed paths |
 

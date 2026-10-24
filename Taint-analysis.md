@@ -133,7 +133,7 @@ All result collections are immutable, and records retain no live Soot objects or
 
 ## Timeouts, cancellation, and text output
 
-Configure `taintTimeout(Duration)` and `pathTimeout(Duration)` on the session builder before opening it. `callbackTimeout(Duration)` affects entry-point/callback construction and may yield a partial graph. Phase limits are not whole-operation deadlines. Cancellation is cooperative: keep the session open until the running operation returns. See [Cancellation and logging](Cancellation-and-logging).
+Configure `taintTimeout(Duration)` and `pathTimeout(Duration)` on the session builder before opening it. `callbackTimeout(Duration)` limits `DEFAULT` callback discovery and may yield a partial graph; FlowDroid 2.15.1's `FAST` callback analyzer ignores that timeout. Phase limits are not whole-operation deadlines. Cancellation is cooperative: keep the session open until the running operation returns. See [Cancellation and logging](Cancellation-and-logging).
 
 `TaintResultFormatter.format(result)` returns immutable legacy report strings only for `SUCCESS`; it throws for incomplete results. `formatFinding(finding)` can render a partial individual finding, but the caller must present the containing result's status and diagnostics separately. The legacy [FlowdroidUtils](FlowdroidUtils) string-returning method also throws for incomplete analysis rather than returning an empty success-looking set.
 

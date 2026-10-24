@@ -99,8 +99,17 @@ The managed API does **not** yet provide an APK export/signing workflow. Instrum
 
 For callers already managing Soot output, the separate low-level `logger.exportNewApk()` delegates to Soot's configured output settings. `logger.exportNewApk(directory)` sets global DEX output format and directory before writing; it does not apply pending operations. Soot's input/output configuration determines whether output is an APK container or DEX files. Signing and installation remain separate caller responsibilities. Export must happen while the logger's scene and context are valid.
 
+Soot output can transform the model and normally releases active bodies unless
+`no_writeout_body_releasing` is enabled. Finish inspection and snapshot capture
+before export; it should not be treated as a read-only operation on the scene.
+
 ## Legacy pack workflow
 
 `Logger.v()` remains a deprecated adapter. It creates the helper immediately, uses the legacy library classifier, and registers named transforms in Soot's global `jtp` pack. Its `instrument()` method runs **all** configured Soot packs, including unrelated transforms. Reacquire it after `G.reset()` and avoid registering the same named operation repeatedly.
+
+In the current version, Soot 4.7.1's normal worker-backed body-pack execution conflicts
+with this adapter's owner-thread check, even with `num_threads=1`, and can throw
+`IllegalStateException`. Use the instance-based managed workflow above. This is a
+known runtime limitation of the legacy pack path, not a missing APK or SDK setting.
 
 For new code, construct `Logger` with an analysis context and use `analysis.apply(logger)` or an explicit pipeline. The old wiki title [Instrumenter](Instrumenter) is retained only as a migration reference.

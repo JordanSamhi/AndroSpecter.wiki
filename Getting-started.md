@@ -132,11 +132,12 @@ From the library repository:
 
 ```sh
 mvn org.apache.maven.plugins:maven-javadoc-plugin:3.4.0:javadoc \
-    -Dshow=public -Ddoclint=all -Dmaven.javadoc.failOnWarnings=true
+    -Dshow=protected -Ddoclint=all -Dmaven.javadoc.failOnWarnings=true
 ```
 
-Open `target/site/apidocs/index.html`. All new or changed public APIs require
-Javadoc; see the [contribution guidelines](https://github.com/JordanSamhi/AndroSpecter/blob/main/CONTRIBUTING.md).
+Open `target/site/apidocs/index.html`. This includes public APIs and protected subclass
+extension points. Both require Javadoc; see the
+[contribution guidelines](https://github.com/JordanSamhi/AndroSpecter/blob/main/CONTRIBUTING.md).
 
 Next: [Analysis sessions](Analysis-sessions), then
 [Call graphs and inspection](Call-graphs-and-inspection) or [Taint analysis](Taint-analysis).
