@@ -10,9 +10,9 @@ Saved graphs can also be queried without an SDK; see [APK metadata](APK-metadata
 and [Graph export and comparison](Graph-export-and-comparison).
 
 Check that `java -version` and `mvn -version` select the intended JDK. This checkout
-pins Soot **4.7.1** and FlowDroid **2.15.1**. Its own version is **1.2.0-SNAPSHOT**.
+pins Soot **4.7.1** and FlowDroid **2.15.1**. Its own version is **2.0.0**.
 
-## Install this development version
+## Install 2.0.0 locally
 
 ```sh
 git clone https://github.com/JordanSamhi/AndroSpecter.git
@@ -20,10 +20,11 @@ cd AndroSpecter
 mvn clean install
 ```
 
-The snapshot has not been published to Maven Central. Installing the checkout
-makes it available in your local Maven repository. A published `1.1.8` artifact
-does not contain these new session APIs; changing a version string without
-installing the development build is not enough.
+Version **2.0.0 is prepared for release**, but publication has not completed.
+Until it is available from Maven Central, install this checkout in the same local
+Maven repository used by your consumer. The historical `1.1.8` artifact does not
+contain these session APIs; changing the dependency version alone is not enough
+before 2.0.0 is published.
 
 ## Use the command-line tool
 
@@ -59,7 +60,7 @@ A minimal Java 17 Maven project can use this `pom.xml`:
         <dependency>
             <groupId>com.jordansamhi</groupId>
             <artifactId>androspecter</artifactId>
-            <version>1.2.0-SNAPSHOT</version>
+            <version>2.0.0</version>
         </dependency>
         <dependency>
             <groupId>org.slf4j</groupId>
@@ -143,4 +144,8 @@ Next: [Analysis sessions](Analysis-sessions), then
 [Call graphs and inspection](Call-graphs-and-inspection) or [Taint analysis](Taint-analysis).
 
 Maintainers: the [release guide](https://github.com/JordanSamhi/AndroSpecter/blob/main/RELEASING.md)
-uses the Central Publisher Portal and includes local release packaging checks.
+covers Central Publisher Portal credentials, signing, and local packaging checks.
+Once those prerequisites are in place, `mvn clean deploy -P release` uploads,
+validates, and automatically publishes 2.0.0, waiting for the published state
+(`autoPublish=true`, `waitUntil=published`). This is a publication command, not a
+local installation step.

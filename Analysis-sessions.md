@@ -2,7 +2,7 @@
 
 `AndroidAnalysis` owns the Soot lifecycle for one APK. By default, opening constructs Android entry points and a call graph synchronously. Opt-in class-only initialization loads the scene for inspection and defers graph construction until needed. Use it for new integrations; use [FlowdroidUtils](FlowdroidUtils) or [SootUtils](SootUtils) directly only when your application already manages Soot.
 
-This documentation targets the source version **1.2.0-SNAPSHOT**, with **JDK 17**, **Soot 4.7.1**, and **FlowDroid 2.15.1**. The snapshot is not published: install the repository locally with `mvn -B install` before building a consumer. Use a readable APK and the Android SDK **platforms directory**, such as `/opt/android-sdk/platforms`, containing the required Android platform JARs. See [Getting started](Getting-started) for project setup.
+This documentation targets **AndroSpecter 2.0.0**, with **JDK 17**, **Soot 4.7.1**, and **FlowDroid 2.15.1**. Until publication completes, install the repository locally with `mvn -B install` before building a consumer. Use a readable APK and the Android SDK **platforms directory**, such as `/opt/android-sdk/platforms`, containing the required Android platform JARs. See [Getting started](Getting-started) for project setup.
 
 ## Open, use, and close on one thread
 

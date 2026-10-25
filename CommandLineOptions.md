@@ -1,6 +1,6 @@
 # CommandLineOptions
 
-`com.jordansamhi.androspecter.commandlineoptions.CommandLineOptions` wraps Apache Commons CLI with caller-owned parser instances and immutable results. In the current unpublished `1.2.0-SNAPSHOT` API, parsing **does not print help or exit the JVM**. The executable decides how to display errors and help and what exit status to use.
+`com.jordansamhi.androspecter.commandlineoptions.CommandLineOptions` wraps Apache Commons CLI with caller-owned parser instances and immutable results. In the `2.0.0` API, parsing **does not print help or exit the JVM**. The executable decides how to display errors and help and what exit status to use.
 
 This is an optional utility for applications built with AndroSpecter. It does not define a built-in analyzer command or make the library JAR executable.
 

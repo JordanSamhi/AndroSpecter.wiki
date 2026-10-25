@@ -1,10 +1,11 @@
 # Migration and troubleshooting
 
-## Moving to the development APIs
+## Moving from 1.1.8 to 2.0.0
 
-This guide covers the `1.2.0-SNAPSHOT` checkout. Build and install it locally with
-JDK 17 or later before changing a consumer's dependency. Soot is pinned to 4.7.1
-and FlowDroid to 2.15.1; Java 11 integrations must upgrade their runtime and build JDK.
+This guide covers `2.0.0`. Until publication completes, build and install the
+checkout locally with JDK 17 or later before changing a consumer's dependency;
+see [Getting started](Getting-started). Soot is pinned to 4.7.1
+and FlowDroid to 2.15.1; Java 8 and Java 11 integrations must upgrade their runtime and build JDK.
 
 | Older workflow | Current approach |
 | --- | --- |
@@ -36,8 +37,8 @@ starts with an empty configuration.
 
 | Symptom | What to check |
 | --- | --- |
-| Cannot resolve `androspecter:1.2.0-SNAPSHOT` | Run `mvn clean install` in the library checkout, using the same local Maven repository as the consumer |
-| `AndroidAnalysis` or another new class is missing | Inspect the resolved dependency version; published 1.1.8 is not the development build |
+| Cannot resolve `androspecter:2.0.0` | Until publication completes, run `mvn clean install` in the library checkout using the same local Maven repository as the consumer |
+| `AndroidAnalysis` or another new class is missing | Inspect the resolved dependency version; the historical 1.1.8 release does not contain the 2.0.0 session APIs |
 | Unsupported class-file version | Check both `java -version` and `mvn -version`; use Java 17 or later |
 | `no main manifest attribute` | Run the standalone `cli/target/androspecter-cli.jar`; the library and examples' thin JARs use library/classpath workflows. See [Command-line tool](Command-line-tool) |
 | SLF4J reports no provider, or expected logs are absent | Add one compatible SLF4J 2.x provider to the application; the library supplies the facade only |

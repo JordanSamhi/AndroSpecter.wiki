@@ -2,7 +2,7 @@
 
 The current API is `com.jordansamhi.androspecter.instrumentation.Logger`. It registers probes that modify the live Jimple model of an APK. Use it with an [analysis session](Analysis-sessions) and submit transformations through `AndroidAnalysis.apply(...)` so cached call graphs are invalidated.
 
-These examples target the unpublished **1.2.0-SNAPSHOT** source version, built locally with **JDK 17**, **Soot 4.7.1**, and **FlowDroid 2.15.1**. They are not API examples for the published 1.1.8 release.
+These examples target **AndroSpecter 2.0.0**, with **JDK 17**, **Soot 4.7.1**, and **FlowDroid 2.15.1**. See [Getting started](Getting-started) for installation while publication is pending. The historical 1.1.8 release does not provide these APIs.
 
 ## Register and apply probes
 

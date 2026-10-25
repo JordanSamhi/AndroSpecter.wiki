@@ -1,8 +1,8 @@
 # Cancellation and logging
 
-AndroSpecter is a library: the calling application owns cancellation requests, deadlines, log configuration, help output, and process exit codes. The current `1.2.0-SNAPSHOT` API does not call `System.exit` from `TimeOut` or command-line parsing.
+AndroSpecter is a library: the calling application owns cancellation requests, deadlines, log configuration, help output, and process exit codes. The current `2.0.0` API does not call `System.exit` from `TimeOut` or command-line parsing.
 
-This page describes the unpublished source version on JDK 17, with Soot 4.7.1 and FlowDroid 2.15.1. See [analysis sessions](Analysis-sessions) for opening and closing an APK analysis.
+This page describes 2.0.0 on JDK 17, with Soot 4.7.1 and FlowDroid 2.15.1. See [Getting started](Getting-started) for installation and [analysis sessions](Analysis-sessions) for opening and closing an APK analysis.
 
 ## Request cancellation with a deadline
 

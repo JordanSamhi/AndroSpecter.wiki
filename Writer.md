@@ -1,6 +1,6 @@
 # Writer
 
-`com.jordansamhi.androspecter.printers.Writer` is a compatibility facade over SLF4J. In the current unpublished `1.2.0-SNAPSHOT` API, it no longer prints directly to the console or adds symbol prefixes. The calling application supplies a logging provider and configures levels and destinations.
+`com.jordansamhi.androspecter.printers.Writer` is a compatibility facade over SLF4J. In the `2.0.0` API, it no longer prints directly to the console or adds symbol prefixes. The calling application supplies a logging provider and configures levels and destinations.
 
 ## API
 

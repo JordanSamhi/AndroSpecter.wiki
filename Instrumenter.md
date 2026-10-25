@@ -14,4 +14,4 @@ Use the [Instrumentation guide](Instrumentation) for a complete example with `An
 
 Registration does not execute the operation. Applying a transformation changes the in-memory Soot model; it does not export, sign, or install an APK. Generated messages are deduplicated per process, independently of tag, so they report coverage rather than execution counts.
 
-This guidance targets the unpublished `1.2.0-SNAPSHOT` source version on JDK 17. See [Instrumentation](Instrumentation) for scope, lifecycle, legacy-pack, and low-level export details.
+This guidance targets `2.0.0` on JDK 17. See [Getting started](Getting-started) for installation and [Instrumentation](Instrumentation) for scope, lifecycle, legacy-pack, and low-level export details.

@@ -1,6 +1,6 @@
 # TimeOut
 
-`com.jordansamhi.androspecter.TimeOut` is the legacy seconds-based timer adapter. In the current unpublished `1.2.0-SNAPSHOT` API, **it never terminates the JVM**. Prefer `Deadline` and `CancellationSource` for new code; see [Cancellation and logging](Cancellation-and-logging).
+`com.jordansamhi.androspecter.TimeOut` is the legacy seconds-based timer adapter. In the `2.0.0` API, **it never terminates the JVM**. Prefer `Deadline` and `CancellationSource` for new code; see [Cancellation and logging](Cancellation-and-logging).
 
 ## Construction and lifecycle
 

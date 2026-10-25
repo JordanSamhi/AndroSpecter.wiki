@@ -2,11 +2,11 @@
 
 `com.jordansamhi.androspecter.metadata.ApkInfo.read(Path)` reads the binary `AndroidManifest.xml` directly from an APK and returns immutable, detached values. It requires **no Android SDK**, constructs no call graph, and does not initialize, reset, or modify Soot. It can be used before an analysis or alongside a live [analysis session](Analysis-sessions) without acquiring that session's ownership.
 
-This API targets the unpublished **1.2.0-SNAPSHOT** source version on **JDK 17**. It uses the `org.soot-oss:axml:2.1.4` parser already used by FlowDroid. It does not use FlowDroid's component wrappers, which can apply defaults or access Soot when interpreting attributes.
+This API targets **AndroSpecter 2.0.0** on **JDK 17** and uses the `org.soot-oss:axml:2.1.4` parser already used by FlowDroid. It does not use FlowDroid's component wrappers, which can apply defaults or access Soot when interpreting attributes. See [Getting started](Getting-started) for installation.
 
 ## Run the example
 
-From the AndroSpecter repository root, install the local snapshot and build the separate example application:
+From the AndroSpecter repository root, install the library locally and build the separate example application:
 
 ```bash
 mvn -B install

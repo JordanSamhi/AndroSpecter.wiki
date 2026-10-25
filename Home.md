@@ -9,9 +9,10 @@ construction, code inspection, taint analysis, and instrumentation. Embed the li
 in your application or use the separate [command-line tool](Command-line-tool) for
 metadata, inspection, graphs, and taint analysis.
 
-This wiki describes the **1.2.0-SNAPSHOT development APIs**, using Java 17 or later,
-Soot 4.7.1, and FlowDroid 2.15.1. The development artifact must be built and installed
-locally; it is not a Maven Central release. See [Getting started](Getting-started).
+This wiki describes **AndroSpecter 2.0.0**, using Java 17 or later, Soot 4.7.1,
+and FlowDroid 2.15.1. Version 2.0.0 is prepared for release; publication has not
+completed. Build and install it locally until it is available from Maven Central.
+See [Getting started](Getting-started).
 
 ## Choose a task
 
@@ -48,8 +49,9 @@ APIs. [AndroZooUtils](AndroZooUtils), [RedisManager](RedisManager), and
 not prerequisites for analyzing a local APK.
 
 Maintainers can use the [release guide](https://github.com/JordanSamhi/AndroSpecter/blob/main/RELEASING.md)
-for the Central Publisher Portal setup and local packaging checks. The development
-version described here has not been published by updating this documentation.
+for Central Publisher Portal setup, local packaging checks, and automatic
+publication with `mvn clean deploy -P release`. Updating this documentation does
+not publish the artifact.
 
 [Repository](https://github.com/JordanSamhi/AndroSpecter) ·
 [Issues](https://github.com/JordanSamhi/AndroSpecter/issues) ·

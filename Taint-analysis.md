@@ -20,7 +20,7 @@ Types are case-sensitive `SOURCE` or `SINK`. Blank lines and lines whose first n
 
 This complete `TaintReport.java` application accepts `<apk> <platforms> <sources-sinks-file> <output-json>`. It serializes the result after closing the session and does not discard partial findings.
 
-The application must declare **Gson 2.14.0** itself; AndroSpecter's result API does not require a JSON library. Add this dependency to the consumer POM alongside the locally installed `com.jordansamhi:androspecter:1.2.0-SNAPSHOT` dependency:
+The application must declare **Gson 2.14.0** itself; AndroSpecter's result API does not require a JSON library. Add this dependency to the consumer POM alongside the locally installed `com.jordansamhi:androspecter:2.0.0` dependency:
 
 ```xml
 <dependency>

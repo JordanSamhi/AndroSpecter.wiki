@@ -2,7 +2,7 @@
 
 `com.jordansamhi.androspecter.commandlineoptions.CommandLineOption` is a mutable option declaration used by [CommandLineOptions](CommandLineOptions). It stores aliases, help text, whether the option takes a value, and whether it is required. Configure the descriptor **before** registering it.
 
-This page describes the current unpublished `1.2.0-SNAPSHOT` API.
+This page describes the `2.0.0` API.
 
 ## Constructor
 
